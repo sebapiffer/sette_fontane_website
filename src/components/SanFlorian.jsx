@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { CustomEase } from "gsap/CustomEase";
 import { Flip } from "gsap/Flip";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -13,6 +14,14 @@ import SplitHeading, { DISCESA_PAROLA } from "./SplitHeading.jsx";
 import { sanFlorian } from "../data/content.js";
 import { riduciMovimento, BREAKPOINT_LG } from "../lib/ambiente.js";
 import { bloccaScroll, sbloccaScroll } from "../lib/bloccoScroll.js";
+
+// Il volo della bottiglia fra pagina e scheda: si stacca piano e rallenta a
+// lungo prima di posarsi. La curva è una cubic-bezier (x1,y1,x2,y2): più basso
+// il terzo numero, più lunga la posata.
+gsap.registerPlugin(CustomEase);
+const CURVA_VOLO = CustomEase.create("volo", "0.5,0,0.12,1");
+const ANDATA = 0.95;
+const RITORNO = 0.8;
 
 export default function SanFlorian() {
   const sectionRef = useReveal();
@@ -141,11 +150,13 @@ export default function SanFlorian() {
       if (!flipState.current) return;
       const state = flipState.current;
       flipState.current = null;
+      // `dur` dà il tempo a overlay e testi, `volo` alla sola bottiglia.
       const dur = riduciMovimento() ? 0 : 0.62;
+      const volo = dur && (zoomed ? ANDATA : RITORNO);
 
       Flip.from(state, {
-        duration: dur,
-        ease: "power3.inOut",
+        duration: volo,
+        ease: CURVA_VOLO,
         // Senza `scale` Flip anima width/height, cioè un layout a ogni frame.
         scale: true,
         onComplete: () => {
@@ -177,7 +188,7 @@ export default function SanFlorian() {
         gsap.to(".sf-ombra-zoom", {
           opacity: 1,
           duration: dur && 0.3,
-          delay: dur * 0.7,
+          delay: volo * 0.6,
           overwrite: true,
         });
         gsap.to(overlayRef.current, {
