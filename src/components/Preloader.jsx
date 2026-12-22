@@ -20,7 +20,8 @@ import { attendiEta } from '../lib/consensi.js'
 // entra la troverebbe già finita.
 
 // Pronto quando il documento è caricato e i font sono disponibili, con un
-// tempo minimo perché il loop si legga e un tetto massimo di sicurezza.
+// tempo minimo perché il loop si legga (nessuno a movimento ridotto: lì il
+// loop non c'è) e un tetto massimo di sicurezza.
 const MIN_MOSTRA_MS = 1600
 const MAX_ATTESA_MS = 6000
 
@@ -30,7 +31,7 @@ function attendiCaricamento() {
       ? Promise.resolve()
       : new Promise((res) => window.addEventListener('load', res, { once: true }))
   const font = document.fonts?.ready ?? Promise.resolve()
-  const minimo = new Promise((res) => setTimeout(res, MIN_MOSTRA_MS))
+  const minimo = new Promise((res) => setTimeout(res, riduciMovimento() ? 0 : MIN_MOSTRA_MS))
   const massimo = new Promise((res) => setTimeout(res, MAX_ATTESA_MS))
   return Promise.race([Promise.all([caricato, font, minimo]), massimo])
 }

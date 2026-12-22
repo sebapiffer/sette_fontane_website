@@ -6,6 +6,7 @@ import Wordmark from './Wordmark.jsx'
 import { riduciMovimento, quandoCaricato } from '../lib/ambiente.js'
 import { bloccaScroll, sbloccaScroll } from '../lib/bloccoScroll.js'
 import { etaConfermata, confermaEta } from '../lib/consensi.js'
+import useTrappolaFuoco from '../hooks/useTrappolaFuoco.js'
 import { site, verificaEta } from '../data/content.js'
 
 // Age gate: la soglia di casa. Copre il sito e la pagina non si muove finché
@@ -52,39 +53,15 @@ export default function VerificaEta() {
   // che non è un semplice effect al montaggio: durante l'animazione le righe
   // sono in autoAlpha 0, cioè `visibility: hidden`, e focus() su un elemento
   // invisibile non fa assolutamente nulla (il fuoco resta sul <body>). Da qui
-  // le due chiamate a `entrata.current.progress(1)` più sotto: chi arriva da
+  // `entrata.current.progress(1)` passato alla trappola più sotto: chi arriva da
   // tastiera salta l'animazione invece di aspettarla al buio.
   const entrata = useRef(null)
   const prendiFuoco = () => primo.current?.focus()
 
-  // Trappola del fuoco. In cattura sul document e non sull'overlay: se il
-  // fuoco è ancora fuori (sul <body>, appunto) un handler locale non vedrebbe
-  // mai il Tab per riprenderselo. ESC non è gestito di proposito: rispondere è
-  // l'unico modo di chiudere.
-  useEffect(() => {
-    if (!visibile) return
-    const suTab = (e) => {
-      if (e.key !== 'Tab' || !ref.current) return
-      const fuochi = ref.current.querySelectorAll('button')
-      if (!fuochi.length) return
-      const inizio = fuochi[0]
-      const fine = fuochi[fuochi.length - 1]
-      const attivo = document.activeElement
-      if (!ref.current.contains(attivo)) {
-        e.preventDefault()
-        entrata.current?.progress(1)
-        inizio.focus()
-      } else if (e.shiftKey && attivo === inizio) {
-        e.preventDefault()
-        fine.focus()
-      } else if (!e.shiftKey && attivo === fine) {
-        e.preventDefault()
-        inizio.focus()
-      }
-    }
-    document.addEventListener('keydown', suTab, true)
-    return () => document.removeEventListener('keydown', suTab, true)
-  }, [visibile])
+  // Trappola del fuoco (condivisa con lo zoom di San Florian). Chi preme Tab
+  // mentre le righe stanno ancora entrando salta l'animazione. ESC non è gestito
+  // di proposito: rispondere è l'unico modo di chiudere.
+  useTrappolaFuoco(ref, visibile, () => entrata.current?.progress(1))
 
   // Entrata: le gocce cadono con la stessa cadenza del preloader e della hero
   // (CADUTA_GOCCE), poi il resto sale. Un solo gesto per tutta l'apertura del
@@ -197,7 +174,7 @@ export default function VerificaEta() {
           <>
             <h2
               id="eta-titolo"
-              className="eta-riga mt-[clamp(1.25rem,4.5vh,2.25rem)] font-display text-[clamp(1.5rem,4vw,2.1rem)] uppercase tracking-[0.16em]"
+              className="eta-riga mt-[clamp(1.25rem,4.5vh,2.25rem)] font-display text-[clamp(1.5rem,4vw,2.1rem)] uppercase pl-[0.16em] tracking-[0.16em]"
             >
               {verificaEta.rifiuto.titolo}
             </h2>
@@ -211,7 +188,7 @@ export default function VerificaEta() {
               ref={primo}
               type="button"
               onClick={() => setRifiutato(false)}
-              className="eta-riga mt-[clamp(1.5rem,4.5vh,2.25rem)] font-sans text-[0.7rem] uppercase tracking-[0.25em] text-sabbia/70 underline underline-offset-8 transition-colors hover:text-sabbia"
+              className="eta-riga mt-[clamp(1.5rem,4.5vh,2.25rem)] min-h-11 font-sans text-[0.7rem] uppercase tracking-[0.25em] text-sabbia/70 underline underline-offset-8 transition-colors hover:text-sabbia"
             >
               {verificaEta.rifiuto.indietro}
             </button>
@@ -220,7 +197,7 @@ export default function VerificaEta() {
           <>
             <h2
               id="eta-titolo"
-              className="eta-riga mt-[clamp(1.25rem,4.5vh,2.25rem)] font-display text-[clamp(1.7rem,5vw,2.6rem)] uppercase tracking-[0.16em]"
+              className="eta-riga mt-[clamp(1.25rem,4.5vh,2.25rem)] font-display text-[clamp(1.7rem,5vw,2.6rem)] uppercase pl-[0.16em] tracking-[0.16em]"
             >
               {verificaEta.titolo}
             </h2>
@@ -249,7 +226,7 @@ export default function VerificaEta() {
                 {verificaEta.no}
               </button>
             </div>
-            <p className="eta-riga eyebrow mt-[clamp(1.5rem,4vh,2.5rem)] text-sabbia/50">
+            <p className="eta-riga eyebrow mt-[clamp(1.5rem,4vh,2.5rem)] text-sabbia/75">
               {verificaEta.nota}
             </p>
           </>

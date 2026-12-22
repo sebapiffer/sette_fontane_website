@@ -43,10 +43,12 @@ export default function Footer() {
 
         <div data-reveal>
           <h2 className="eyebrow text-tortora">{footer.heading}</h2>
-          <ul className="mt-5 space-y-2 font-sans text-sm font-light text-offwhite/70 md:text-[0.95rem]">
-            <li>{footer.indirizzo}</li>
+          {/* I link sono alti 44px di padding, non in flex: SplitText li spezza
+              in parole, e in un contenitore flex gli spazi sparirebbero. */}
+          <ul className="mt-2 font-sans text-sm font-light text-offwhite/70 md:text-[0.95rem]">
+            <li className="py-3">{footer.indirizzo}</li>
             <li>
-              <a href={`mailto:${footer.email}`} className="transition-colors hover:text-offwhite">
+              <a href={`mailto:${footer.email}`} className="inline-block py-3 transition-colors hover:text-offwhite">
                 {footer.email}
               </a>
             </li>
@@ -56,7 +58,7 @@ export default function Footer() {
                   aggiornare il numero dimenticandosi del link. */}
               <a
                 href={`tel:${footer.telefono.replace(/\s/g, '')}`}
-                className="transition-colors hover:text-offwhite"
+                className="inline-block py-3 transition-colors hover:text-offwhite"
               >
                 {footer.telefono}
               </a>
@@ -64,7 +66,7 @@ export default function Footer() {
             <li>
               <a
                 href={`https://${site.domain}`}
-                className="transition-colors hover:text-offwhite"
+                className="inline-block py-3 transition-colors hover:text-offwhite"
               >
                 {site.domain}
               </a>
@@ -97,7 +99,7 @@ export default function Footer() {
         data-reveal
         className="relative mx-auto mt-14 max-w-7xl border-t border-offwhite/10 px-7 pt-6 sm:px-8"
       >
-        <ul className="flex flex-col gap-2 font-sans text-xs font-light tracking-wide text-offwhite/40 sm:flex-row sm:justify-between">
+        <ul className="flex flex-col gap-2 font-sans text-xs font-light tracking-wide text-offwhite/60 sm:flex-row sm:justify-between">
           {footer.note.map((n) => (
             <li key={n}>{n}</li>
           ))}

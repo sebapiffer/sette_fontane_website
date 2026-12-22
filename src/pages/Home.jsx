@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Preloader from '../components/Preloader.jsx'
 import Hero from '../components/Hero.jsx'
 import Azienda from '../components/Azienda.jsx'
@@ -10,10 +12,22 @@ import Viticcio from '../components/Viticcio.jsx'
 import Footer from '../components/Footer.jsx'
 
 export default function Home() {
+  // Il preloader è l'apertura del SITO, non della Home: tornandoci da una
+  // sottopagina font e codice ci sono già, e rivederlo sarebbe solo attesa (con
+  // l'intro della hero che gli suona dietro, perché `sf:ready` è già passato).
+  const [primaVisita] = useState(() => !document.documentElement.dataset.caricato)
+
+  // Il refresh che di norma lancia il preloader uscendo di scena.
+  useEffect(() => {
+    if (primaVisita) return
+    const raf = requestAnimationFrame(() => ScrollTrigger.refresh())
+    return () => cancelAnimationFrame(raf)
+  }, [primaVisita])
+
   return (
     <>
-      <Preloader />
-      <main>
+      {primaVisita && <Preloader />}
+      <main id="contenuto" tabIndex={-1} className="outline-none">
         <Hero />
         {/* Il contenitore relativo fa da tela al viticcio, che cresce
             in scrub lungo tutte le sezioni dopo la hero. */}

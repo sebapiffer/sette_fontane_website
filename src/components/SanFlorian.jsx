@@ -1,15 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Flip } from "gsap/Flip";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { X } from "lucide-react";
 import useReveal from "../hooks/useReveal.js";
+import useTrappolaFuoco from "../hooks/useTrappolaFuoco.js";
 import Cta from "./Cta.jsx";
+import PianoAppoggio from "./PianoAppoggio.jsx";
 import SfondoSezione from "./SfondoSezione.jsx";
 import SplitHeading, { DISCESA_PAROLA } from "./SplitHeading.jsx";
 import { sanFlorian } from "../data/content.js";
 import { riduciMovimento, BREAKPOINT_LG } from "../lib/ambiente.js";
+import { bloccaScroll, sbloccaScroll } from "../lib/bloccoScroll.js";
 
 export default function SanFlorian() {
   const sectionRef = useReveal();
@@ -17,6 +20,13 @@ export default function SanFlorian() {
   const overlayRef = useRef(null);
   const flipState = useRef(null);
   const glowTween = useRef(null);
+  const formatoTween = useRef(null);
+  // Copia della bottiglia che sta uscendo, durante il cambio formato.
+  const uscente = useRef(null);
+  const chiudiRef = useRef(null);
+  const storiaRef = useRef(null);
+  // Chi ha aperto lo zoom: alla chiusura il fuoco torna lì.
+  const origine = useRef(null);
   const [zoomed, setZoomed] = useState(false);
   const [format, setFormat] = useState(sanFlorian.formats[0]);
 
@@ -25,9 +35,48 @@ export default function SanFlorian() {
     acquisto.oggetto(format),
   )}&body=${encodeURIComponent(acquisto.corpo(format))}`;
 
+  // Cambio formato: la bottiglia vecchia resta in scena come copia e sfuma
+  // mentre la nuova entra. Si copia il nodo perché l'<img> è una sola (il Flip e
+  // il viticcio si agganciano a quella): appena cambia src la vecchia non c'è più.
+  const cambiaFormato = (f) => {
+    if (f.id === format.id) return;
+    if (formatoTween.current?.isActive()) formatoTween.current.progress(1);
+    // Sotto lg, a overlay scorso, la bottiglia è dissolta di proposito: non c'è
+    // niente da animare, la nuova si vedrà tornando su.
+    const dissolta =
+      window.innerWidth < BREAKPOINT_LG && overlayRef.current.scrollTop > 0;
+    if (!dissolta && !riduciMovimento()) {
+      const copia = bottleRef.current.cloneNode();
+      copia.alt = "";
+      copia.decoding = "sync";
+      copia.setAttribute("aria-hidden", "true");
+      bottleRef.current.after(copia);
+      uscente.current = copia;
+    }
+    setFormat(f);
+  };
+
   // Cattura lo stato della bottiglia prima del cambio layout, poi lascia che
   // l'effetto esegua il Flip flicker-free.
   const toggleZoom = (next) => {
+    // Un cambio formato ancora in corso va concluso prima: la copia uscente
+    // resterebbe ferma a mezz'aria mentre la bottiglia vola via.
+    if (formatoTween.current?.isActive()) formatoTween.current.progress(1);
+    if (next) {
+      // Un transform inline residuo va tolto PRIMA di leggere lo stato, o
+      // sovrascrive il translate di .bottle-zoom e la bottiglia zoomata
+      // finisce mezza fuori schermo.
+      gsap.set(bottleRef.current, { clearProps: "transform" });
+      overlayRef.current.scrollTop = 0;
+    } else {
+      // Su mobile lo scroll dell'overlay può aver dissolto la bottiglia:
+      // va riportata piena prima di catturare lo stato per il Flip di ritorno.
+      gsap.set(bottleRef.current, { clearProps: "opacity,visibility" });
+    }
+    flipState.current = Flip.getState(bottleRef.current);
+    // Tutto questo DOPO getState: se si riapre a chiusura ancora in volo,
+    // getState conclude il Flip vecchio e ne esegue l'onComplete, che toglie
+    // proprio il flag e il blocco presi qui.
     if (next) {
       // Segnala l'overlay attivo PRIMA che la bottiglia diventi `fixed` (esce
       // dal flow → la pagina si accorcia): così il ResizeObserver del Viticcio
@@ -41,19 +90,8 @@ export default function SanFlorian() {
       window.dispatchEvent(
         new CustomEvent("sf:vola", { detail: { attivo: true } }),
       );
-      // Il crossfade del formato (gsap.from al mount) lascia sulla bottiglia
-      // un transform inline residuo (translate(0,0)): va tolto PRIMA di
-      // leggere lo stato, o sovrascrive il translate di .bottle-zoom e la
-      // bottiglia zoomata finisce mezza fuori schermo.
-      gsap.set(bottleRef.current, { clearProps: "transform" });
-      overlayRef.current.scrollTop = 0;
-    } else {
-      // Su mobile lo scroll dell'overlay può aver dissolto la bottiglia:
-      // va riportata piena prima di catturare lo stato per il Flip di ritorno.
-      gsap.set(bottleRef.current, { clearProps: "opacity" });
+      bloccaScroll("zoom");
     }
-    flipState.current = Flip.getState(bottleRef.current);
-    if (next) document.body.style.overflow = "hidden";
     setZoomed(next);
   };
 
@@ -65,9 +103,38 @@ export default function SanFlorian() {
     if (!zoomed) return;
     const progresso = Math.min(e.currentTarget.scrollTop / 260, 1);
     gsap.set(".sf-scroll-hint", { autoAlpha: 1 - progresso });
+    gsap.set(".sf-scroll-velo", { opacity: 1 - progresso });
     if (window.innerWidth >= BREAKPOINT_LG) return;
-    gsap.set(bottleRef.current, { opacity: 1 - progresso });
+    // overwrite: un cambio formato ancora in corso riporterebbe la bottiglia
+    // piena sopra il testo che scorre.
+    gsap.set(bottleRef.current, { opacity: 1 - progresso, overwrite: "auto" });
+    gsap.set(".sf-piano-zoom", { opacity: 1 - progresso });
   };
+
+  // Discesa alla storia dentro l'overlay. Non si lascia fare all'ancora nativa:
+  // il nuovo hash arriverebbe al router, e ScrollToTop riporterebbe in cima la
+  // PAGINA sotto il dialog. Il fuoco segue, perché l'indicatore sta per sparire.
+  const vaiAllaStoria = (e) => {
+    e.preventDefault();
+    storiaRef.current.focus({ preventScroll: true });
+    overlayRef.current.scrollTo({
+      top: storiaRef.current.offsetTop,
+      behavior: riduciMovimento() ? "auto" : "smooth",
+    });
+  };
+
+  useTrappolaFuoco(overlayRef, zoomed);
+
+  // Smontaggio a zoom aperto (tasto Indietro): l'onComplete del Flip di chiusura
+  // non arriverà mai, e la pagina d'arrivo resterebbe bloccata. Layout effect:
+  // deve girare prima che ScrollToTop riporti in cima la nuova pagina.
+  useLayoutEffect(
+    () => () => {
+      sbloccaScroll("zoom");
+      delete document.documentElement.dataset.sfZoom;
+    },
+    [],
+  );
 
   useGSAP(
     () => {
@@ -78,17 +145,16 @@ export default function SanFlorian() {
 
       Flip.from(state, {
         duration: dur,
-        ease: "power2.inOut",
-        // La bottiglia ha una drop-shadow con blur enorme (70px): ricalcolarla
-        // a ogni frame mentre scala è la causa principale degli scatti. La
-        // spengo per la durata del moto (il Flip così anima solo transform,
-        // fluido) e la ripristino a fine.
-        onStart: () => gsap.set(bottleRef.current, { filter: "none" }),
+        ease: "power3.inOut",
+        // Senza `scale` Flip anima width/height, cioè un layout a ogni frame.
+        scale: true,
         onComplete: () => {
-          gsap.set(bottleRef.current, { clearProps: "filter" });
+          // Via anche il transform: a riposo la posizione la dà il CSS
+          // (.bottle-zoom compreso), così regge anche un resize.
+          gsap.set(bottleRef.current, { clearProps: "transform" });
           if (!zoomed) {
-            document.body.style.overflow = "";
-            gsap.set(bottleRef.current, { clearProps: "transform" });
+            sbloccaScroll("zoom");
+            gsap.to(".sf-ombra", { opacity: 1, duration: dur && 0.25 });
             glowTween.current?.play();
             // overlay chiuso e a bocce ferme: sblocca il Viticcio e fagli
             // ricalcolare i tracciati una volta sola, senza jankare nulla
@@ -104,7 +170,24 @@ export default function SanFlorian() {
       });
 
       if (zoomed) {
-        gsap.to(overlayRef.current, { autoAlpha: 1, duration: dur * 0.5 });
+        // Ombra e riflesso restano a terra: senza bottiglia sopra si tolgono.
+        gsap.to(".sf-ombra", { opacity: 0, duration: dur && 0.2, overwrite: true });
+        // Quella nell'overlay compare mentre la bottiglia si posa.
+        gsap.set(".sf-piano-zoom, .sf-scroll-velo", { opacity: 1 });
+        gsap.to(".sf-ombra-zoom", {
+          opacity: 1,
+          duration: dur && 0.3,
+          delay: dur * 0.7,
+          overwrite: true,
+        });
+        gsap.to(overlayRef.current, {
+          autoAlpha: 1,
+          duration: dur * 0.5,
+          overwrite: true,
+          // Solo a dissolvenza finita: focus() su un elemento ancora
+          // `visibility: hidden` non fa nulla.
+          onComplete: () => chiudiRef.current?.focus({ preventScroll: true }),
+        });
         gsap.fromTo(
           ".sf-detail",
           { autoAlpha: 0, y: 26 },
@@ -117,7 +200,13 @@ export default function SanFlorian() {
           },
         );
       } else {
-        gsap.to(overlayRef.current, { autoAlpha: 0, duration: dur * 0.4 });
+        gsap.to(".sf-ombra-zoom", { opacity: 0, duration: dur && 0.12, overwrite: true });
+        gsap.to(overlayRef.current, {
+          autoAlpha: 0,
+          duration: dur * 0.4,
+          overwrite: true,
+        });
+        origine.current?.focus({ preventScroll: true });
       }
     },
     { dependencies: [zoomed] },
@@ -142,15 +231,19 @@ export default function SanFlorian() {
     { dependencies: [zoomed] },
   );
 
-  // Crossfade al cambio formato (Renana / Magnum)
+  // Crossfade al cambio formato (Renana / Magnum), vedi cambiaFormato
   useGSAP(
     () => {
-      gsap.from(bottleRef.current, {
-        autoAlpha: 0,
-        scale: 0.94,
-        duration: riduciMovimento() ? 0 : 0.6,
-        ease: "power2.out",
-      });
+      const copia = uscente.current;
+      if (!copia) return;
+      uscente.current = null;
+      formatoTween.current = gsap
+        .timeline({
+          defaults: { duration: 0.35, ease: "power2.inOut" },
+          onComplete: () => copia.remove(),
+        })
+        .fromTo(bottleRef.current, { opacity: 0 }, { opacity: 1 }, 0)
+        .to(copia, { opacity: 0 }, 0);
     },
     { dependencies: [format] },
   );
@@ -245,7 +338,10 @@ export default function SanFlorian() {
             <Cta
               as="button"
               type="button"
-              onClick={() => toggleZoom(true)}
+              onClick={(e) => {
+                origine.current = e.currentTarget;
+                toggleZoom(true);
+              }}
               className="btn-light"
             >
               {sanFlorian.cta}
@@ -253,12 +349,14 @@ export default function SanFlorian() {
           </div>
         </div>
 
-        <div className="relative flex items-center justify-center">
+        {/* L'altezza minima è quella della bottiglia: durante lo zoom questa esce
+            dal flusso, e senza il piano d'appoggio salterebbe verso l'alto. */}
+        <div className="relative flex min-h-[52vh] items-center justify-center lg:min-h-[66vh]">
           {/* Alone di luce dietro la bottiglia: gradiente radiale caldo
               (sabbia → tortora → trasparente) che sfuma da sé, senza filtri
               blur — più economico da comporre mentre il pulse lo scala. */}
           <div
-            className="sf-glow absolute h-[58vh] w-[58vh] max-w-full rounded-full bg-[radial-gradient(closest-side,rgba(201,180,164,0.30),rgba(164,138,123,0.13)_55%,transparent_78%)]"
+            className="sf-glow absolute h-[58vh] w-[58vh] max-w-full rounded-full bg-[radial-gradient(closest-side,rgba(201,180,164,0.22),rgba(164,138,123,0.09)_55%,transparent_78%)]"
             aria-hidden="true"
           />
           <span
@@ -267,14 +365,20 @@ export default function SanFlorian() {
           >
             San Florian · {sanFlorian.denominazione}
           </span>
+          {/* Mezza bottiglia sotto il centro, cioè alla sua base. */}
+          <PianoAppoggio
+            className="absolute inset-x-0 translate-y-[calc(var(--h)/2)] [--h:52vh] lg:[--h:66vh]"
+            ombra="sf-ombra"
+            format={format}
+          />
           <img
             ref={bottleRef}
             src={format.image}
             alt={`Bottiglia di San Florian, formato ${format.label} ${format.volume}`}
-            width="279"
-            height="914"
+            width={format.width}
+            height={format.height}
             decoding="async"
-            className={`sf-bottle relative z-10 h-[52vh] w-auto object-contain drop-shadow-[0_40px_70px_rgba(0,0,0,0.55)] lg:h-[66vh] ${
+            className={`sf-bottle relative z-10 h-[52vh] w-auto object-contain lg:h-[66vh] ${
               zoomed ? "bottle-zoom" : ""
             }`}
           />
@@ -297,6 +401,7 @@ export default function SanFlorian() {
         onScroll={onOverlayScroll}
       >
         <button
+          ref={chiudiRef}
           type="button"
           onClick={() => toggleZoom(false)}
           aria-label={sanFlorian.chiudi}
@@ -305,14 +410,23 @@ export default function SanFlorian() {
           <X className="h-5 w-5" />
         </button>
 
-        <div className="mx-auto min-h-full max-w-7xl px-7 pb-20 pt-[52vh] sm:px-8 lg:flex lg:items-center lg:py-24 lg:pr-[42vw] lg:pt-24">
+        {/* Lo stesso piano, sotto la bottiglia ingrandita. Altezza e posizione
+            seguono .bottle-zoom in index.css (top + height = la base). -z-10:
+            sopra il fondo dell'overlay, sotto le note che scorrono. */}
+        <PianoAppoggio
+          className="sf-piano-zoom fixed inset-x-0 top-[48svh] -z-10 [--h:43svh] lg:left-auto lg:right-0 lg:top-[86svh] lg:w-[40vw] lg:[--h:76svh]"
+          ombra="sf-ombra-zoom opacity-0"
+          format={format}
+        />
+
+        <div className="mx-auto min-h-full max-w-7xl px-7 pb-20 pt-[61svh] sm:px-8 lg:flex lg:items-center lg:py-24 lg:pr-[42vw] lg:pt-24">
           <div className="max-w-xl">
             <p className="sf-detail eyebrow text-tortora">
               {sanFlorian.eyebrow}
             </p>
             <SplitHeading
               as="h3"
-              className="sf-detail mt-4 font-display text-[clamp(2.2rem,5vw,3.8rem)] leading-[1.05] text-offwhite"
+              className="sf-detail mt-5 font-display text-[clamp(2.2rem,5vw,3.8rem)] leading-[1.05] text-offwhite"
             >
               {sanFlorian.title}
             </SplitHeading>
@@ -330,7 +444,7 @@ export default function SanFlorian() {
             <dl className="sf-detail mt-10 grid grid-cols-2 gap-x-8 gap-y-5 border-t border-offwhite/10 pt-8">
               {sanFlorian.scheda.map((row) => (
                 <div key={row.label}>
-                  <dt className="eyebrow text-tortora/80">{row.label}</dt>
+                  <dt className="eyebrow text-tortora">{row.label}</dt>
                   <dd className="mt-1.5 font-prose text-[1.02rem] md:text-[1.1rem] text-offwhite/80">
                     {row.value}
                   </dd>
@@ -344,7 +458,7 @@ export default function SanFlorian() {
                 <button
                   key={f.id}
                   type="button"
-                  onClick={() => setFormat(f)}
+                  onClick={() => cambiaFormato(f)}
                   aria-pressed={format.id === f.id}
                   className={`btn !px-6 !py-2.5 ${
                     format.id === f.id
@@ -377,12 +491,21 @@ export default function SanFlorian() {
             wrapper è pointer-events-none per non coprire i contenuti sotto;
             lg:pr-[42vw] lo centra sulla colonna di testo, non sul viewport
             (a destra c'è la bottiglia). */}
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] bg-gradient-to-t from-[#181816] to-transparent lg:pr-[42vw]">
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] lg:pr-[42vw]">
+          {/* Velo sotto l'indicatore: sfoca e copre le note che ci passano
+              dietro, poi se ne va con lui, così leggendo non resta niente
+              davanti al testo. Su desktop si ferma prima del piano della
+              bottiglia (gli ultimi 40vw), o ne coprirebbe il riflesso. */}
+          <div
+            className="sf-scroll-velo absolute inset-x-0 -top-14 bottom-0 -z-10 bg-[#181816]/90 backdrop-blur-md [mask-image:linear-gradient(to_top,black_60%,transparent)] lg:right-[40vw]"
+            aria-hidden="true"
+          />
           <a
             href="#san-florian-storia"
-            className="sf-detail sf-scroll-hint pointer-events-auto mx-auto flex w-fit flex-col items-center gap-3 pb-5 pt-2 text-offwhite/60 transition-colors hover:text-offwhite"
+            onClick={vaiAllaStoria}
+            className="sf-detail sf-scroll-hint pointer-events-auto mx-auto flex w-fit flex-col items-center gap-3 pb-2 pt-2 text-offwhite/85 transition-colors hover:text-offwhite"
           >
-            <span className="text-[0.62rem] uppercase tracking-[0.4em]">
+            <span className="pl-[0.3em] text-[0.7rem] uppercase tracking-[0.3em]">
               {sanFlorian.storia.hint}
             </span>
             <span
@@ -399,7 +522,9 @@ export default function SanFlorian() {
             i paragrafi in più sono giustificati. */}
         <div
           id="san-florian-storia"
-          className="mx-auto max-w-7xl px-7 pb-24 pt-10 sm:px-8 lg:pr-[42vw]"
+          ref={storiaRef}
+          tabIndex={-1}
+          className="mx-auto outline-none max-w-7xl px-7 pb-24 pt-10 sm:px-8 lg:pr-[42vw]"
         >
           <div className="max-w-xl">
             <SplitHeading
@@ -412,7 +537,7 @@ export default function SanFlorian() {
               {sanFlorian.storia.paragrafi.map((testo) => (
                 <p
                   key={testo}
-                  className="text-justify font-prose text-[1.05rem] leading-relaxed md:text-[1.14rem] text-offwhite/70"
+                  className="hyphens-auto text-justify font-prose text-[1.05rem] leading-relaxed md:text-[1.14rem] text-offwhite/70"
                 >
                   {testo}
                 </p>

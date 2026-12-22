@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { SplitText } from 'gsap/SplitText'
-import { quandoPronto } from '../lib/ambiente.js'
+import { quandoInScena } from '../lib/ambiente.js'
 // La discesa delle parole è la metà mobile del contratto con la maschera di
 // SplitHeading: il numero vive lì, insieme allo sbordo che deve coprire.
 import { DISCESA_PAROLA } from '../components/SplitHeading.jsx'
@@ -73,7 +73,7 @@ export default function useReveal() {
         // preloader copre ancora tutto e la sequenza suonerebbe a sipario
         // chiuso (stessa regola della hero).
         const apertura = gsap.timeline({ paused: true })
-        const annullaPronto = quandoPronto(() => apertura.play())
+        const annullaPronto = quandoInScena(() => apertura.play())
 
         const [testiSubito, testiAlloScroll] = dividi('[data-reveal]')
 
@@ -91,6 +91,11 @@ export default function useReveal() {
         // problema che SplitHeading risolve a mano coi suoi padding, e qui
         // costerebbe una taratura per ogni classe di testo. Il taglio netto
         // resta un privilegio dei titoli.
+        //
+        // Tutti usano `opacity`, mai `autoAlpha`: `visibility: hidden` toglie
+        // il testo agli screen reader e i link al giro di Tab finché non ci si
+        // scrolla sopra. (I titoli possono: la loro frase vera è in un nodo
+        // sr-only a parte.)
         const VARIANTI = {
           // Le parole si INCHIOSTRANO una dopo l'altra, come se il testo
           // venisse scritto. Non si muovono: l'enfasi sta tutta nel modo in
@@ -119,7 +124,7 @@ export default function useReveal() {
           inchiostro: {
             divisione: 'words',
             parti: (s) => s.words,
-            da: { autoAlpha: 0, color: '#A48A7B' },
+            da: { opacity: 0, color: '#A48A7B' },
             pulisci: 'color',
             ease: 'power2.out',
             passo: 0.085,
@@ -130,7 +135,7 @@ export default function useReveal() {
           righe: {
             divisione: 'lines',
             parti: (s) => s.lines,
-            da: { yPercent: 55, autoAlpha: 0 },
+            da: { yPercent: 55, opacity: 0 },
             ease: 'power3.out',
             passo: 0.09,
           },
@@ -153,7 +158,7 @@ export default function useReveal() {
           lettere: {
             divisione: 'chars',
             parti: (s) => s.chars,
-            da: { yPercent: 45, autoAlpha: 0 },
+            da: { yPercent: 45, opacity: 0 },
             ease: 'power2.out',
             passo: 0.022,
           },
@@ -215,6 +220,13 @@ export default function useReveal() {
             SplitText.create(bersagli, {
               type: v.divisione,
               linesClass: 'riga',
+              // Il default ('auto') mette aria-label sul <p>, dove non è
+              // ammesso, e aria-hidden sulle parole: paragrafi muti e link
+              // senza nome. Così il testo resta testo.
+              aria: 'none',
+              // Le parole restano inline; righe e lettere si muovono, e un
+              // transform su uno span inline non avrebbe effetto.
+              tag: v.divisione === 'words' ? 'span' : 'div',
               autoSplit: true,
               onSplit: (self) => costruisci(v, v.parti(self)),
             })
@@ -285,7 +297,7 @@ export default function useReveal() {
             return
           }
           gsap.from(el, {
-            autoAlpha: 0,
+            opacity: 0,
             y: 40,
             ease: 'power2.out',
             clearProps: 'transform',

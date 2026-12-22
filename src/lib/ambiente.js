@@ -46,3 +46,30 @@ export const [segnalaCaricato, quandoCaricato] = creaSegnale('sf:caricato', 'car
 // reveal). Chi ha un'entrata al montaggio deve agganciarsi a QUESTO, o suonerà
 // dietro un overlay ancora chiuso.
 export const [segnalaPronto, quandoPronto] = creaSegnale('sf:ready', 'ready')
+
+// Il sipario fra una pagina e l'altra (PageTransition). Diverso dai due segnali
+// qui sopra: si ripete a ogni cambio rotta.
+export const sipario = () => !!document.documentElement.dataset.sipario
+
+export function calaSipario() {
+  document.documentElement.dataset.sipario = '1'
+}
+
+export function alzaSipario() {
+  if (!sipario()) return
+  delete document.documentElement.dataset.sipario
+  window.dispatchEvent(new Event('sf:sipario-alzato'))
+}
+
+// Per le entrate al montaggio (hero, prima schermata dei reveal): aspetta che la
+// pagina si veda davvero — sito aperto E sipario alzato.
+export function quandoInScena(fn) {
+  if (!sipario()) return quandoPronto(fn)
+  let annulla
+  const alzato = () => {
+    annulla = quandoPronto(fn)
+  }
+  window.addEventListener('sf:sipario-alzato', alzato, { once: true })
+  annulla = () => window.removeEventListener('sf:sipario-alzato', alzato)
+  return () => annulla()
+}

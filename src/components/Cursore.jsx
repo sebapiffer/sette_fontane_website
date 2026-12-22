@@ -25,7 +25,7 @@ import { riduciMovimento } from '../lib/ambiente.js'
 // Inseguimento della posizione, in secondi: abbastanza da vedere il ritardo,
 // non tanto da perdere il puntatore.
 const RITARDO = 0.42
-// Velocità (px per frame della posizione RESA, non del mouse) oltre la quale
+// Velocità (px per frame a 60 Hz, qualunque sia lo schermo, della posizione RESA, non del mouse) oltre la quale
 // la deformazione è al massimo.
 const VELOCITA_PIENA = 22
 // Deformazione massima: allunga del 45%, schiaccia del 28%. Oltre, il pallino
@@ -64,13 +64,20 @@ export default function Cursore() {
 
     let acceso = false
     const onMove = (e) => {
-      seguiX(e.clientX)
-      seguiY(e.clientY)
-      if (!acceso) {
+      if (acceso) {
+        seguiX(e.clientX)
+        seguiY(e.clientY)
+      } else {
         acceso = true
         // Al primo movimento il pallino si accende dove sta il puntatore,
         // senza la strisciata dall'angolo 0,0.
+        // Il secondo argomento è il punto di partenza: senza, quickTo
+        // partirebbe da 0,0 e il set verrebbe riscritto al frame dopo.
+        seguiX(e.clientX, e.clientX)
+        seguiY(e.clientY, e.clientY)
         gsap.set(scena, { x: e.clientX, y: e.clientY })
+        px = e.clientX
+        py = e.clientY
         gsap.to(scena, { autoAlpha: 1, duration: 0.35, ease: 'power2.out' })
       }
     }
@@ -89,7 +96,7 @@ export default function Cursore() {
       const dy = y - py
       px = x
       py = y
-      const v = Math.min(Math.hypot(dx, dy) / VELOCITA_PIENA, 1)
+      const v = Math.min(Math.hypot(dx, dy) / gsap.ticker.deltaRatio(60) / VELOCITA_PIENA, 1)
       // Sotto la soglia l'angolo resterebbe a inseguire il rumore di
       // mezzo pixel: si congela l'ultimo (a deformazione nulla è invisibile).
       if (v > 0.02) angolo = (Math.atan2(dy, dx) * 180) / Math.PI

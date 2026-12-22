@@ -1,6 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
+  // hover: solo dove esiste davvero, o su touch resta acceso dopo il tocco.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {
@@ -20,10 +22,13 @@ export default {
       maxWidth: {
         '7xl': '84rem',
       },
+      // Transizioni di stato: 250 ms e uscita morbida, se non detto altrimenti.
+      transitionDuration: { DEFAULT: '250ms' },
+      transitionTimingFunction: { DEFAULT: 'cubic-bezier(0.22, 1, 0.36, 1)' },
       fontFamily: {
-        display: ["'Mason Sans'", 'sans-serif'],
-        sans: ["'LT Wave'", 'sans-serif'],
-        prose: ["'LT Wave'", 'sans-serif'],
+        display: ["'Mason Sans'", "'Mason Sans Fallback'", 'sans-serif'],
+        sans: ["'LT Wave'", "'LT Wave Fallback'", 'sans-serif'],
+        prose: ["'LT Wave'", "'LT Wave Fallback'", 'sans-serif'],
         // Nessuno dei due font di brand è un serif e nessuno ha un corsivo
         // reale: per la citazione del nonno (pagina Chi siamo) serve un serif
         // in italic, quindi uno stack di sistema — niente webfont da caricare,

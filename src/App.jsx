@@ -6,6 +6,7 @@ import { Flip } from 'gsap/Flip'
 import { SplitText } from 'gsap/SplitText'
 import { useGSAP } from '@gsap/react'
 
+import RottaAttiva from './components/RottaAttiva.jsx'
 import ScrollToTop from './components/ScrollToTop.jsx'
 import SmoothScroll from './components/SmoothScroll.jsx'
 import Cursore from './components/Cursore.jsx'
@@ -19,7 +20,10 @@ import ScopriAzienda from './pages/ScopriAzienda.jsx'
 // (components/ChiSiamo.jsx), questa è la pagina dedicata.
 import ChiSiamoPage from './pages/ChiSiamo.jsx'
 import ScopriTerritorio from './pages/ScopriTerritorio.jsx'
+import NonTrovata from './pages/NonTrovata.jsx'
+import { nav } from './data/content.js'
 import { segnalaCaricato, segnalaPronto } from './lib/ambiente.js'
+import { useRottaMostrata } from './lib/rotta.js'
 import { attendiEta } from './lib/consensi.js'
 
 gsap.registerPlugin(ScrollTrigger, Flip, SplitText, useGSAP)
@@ -46,27 +50,50 @@ export default function App() {
 
   return (
     <>
+      {/* Primo elemento del giro di Tab, visibile solo quando ha il fuoco.
+          preventDefault: un hash nativo passerebbe dal router (vedi Hero). */}
+      <a
+        href="#contenuto"
+        onClick={(e) => {
+          e.preventDefault()
+          document.querySelector('main')?.focus({ preventScroll: true })
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[56] focus:rounded-full focus:bg-offwhite focus:px-6 focus:py-3 focus:text-sm focus:text-antracite"
+      >
+        {nav.saltaAlContenuto}
+      </a>
       <SmoothScroll />
       {/* Cursore custom: sostituisce la freccia di sistema su puntatore fine,
           si smarca da solo su touch e con movimento ridotto. */}
       <Cursore />
-      {/* Montata qui, fuori dalle Routes, così resta la stessa intestazione
-          fissa e reattiva al tema su Home e su ogni sottopagina, invece di
-          smontarsi/rimontarsi (e perdere lo stato) ad ogni cambio rotta. */}
-      <Navbar />
-      <PageTransition />
-      <ScrollToTop />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/scopri-azienda" element={<ScopriAzienda />} />
-        <Route path="/chi-siamo" element={<ChiSiamoPage />} />
-        <Route path="/scopri-territorio" element={<ScopriTerritorio />} />
-      </Routes>
+      <PageTransition>
+        {/* Montata qui, fuori dalle Routes, così resta la stessa intestazione
+            fissa e reattiva al tema su Home e su ogni sottopagina, invece di
+            smontarsi/rimontarsi (e perdere lo stato) ad ogni cambio rotta. */}
+        <Navbar />
+        <ScrollToTop />
+        <RottaAttiva />
+        <Pagine />
+      </PageTransition>
       {/* Popup d'ingresso, fuori dalle Routes: valgono per tutto il sito e non
           devono smontarsi al cambio pagina. L'age gate (z-95) copre tutto
           tranne il preloader (z-100), che lo precede e lo scopre sfumando. */}
       <BannerCookie />
       <VerificaEta />
     </>
+  )
+}
+
+// Le rotte leggono quella MOSTRATA, non l'URL: cambiano a sipario chiuso.
+function Pagine() {
+  const { location } = useRottaMostrata()
+  return (
+    <Routes location={location}>
+      <Route path="/" element={<Home />} />
+      <Route path="/scopri-azienda" element={<ScopriAzienda />} />
+      <Route path="/chi-siamo" element={<ChiSiamoPage />} />
+      <Route path="/scopri-territorio" element={<ScopriTerritorio />} />
+      <Route path="*" element={<NonTrovata />} />
+    </Routes>
   )
 }

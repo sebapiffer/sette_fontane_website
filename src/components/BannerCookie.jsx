@@ -66,13 +66,13 @@ export default function BannerCookie() {
       <p className="font-prose text-sm font-light leading-relaxed text-offwhite/75">
         {cookie.testo}
       </p>
-      <p className="mt-2 font-prose text-xs font-light leading-relaxed text-offwhite/45">
+      <p className="mt-2 font-prose text-xs font-light leading-relaxed text-offwhite/60">
         {cookie.nota}
       </p>
       <button
         type="button"
         onClick={chiudi}
-        className="btn btn-light mt-4 justify-center px-6 py-2.5 text-[0.65rem]"
+        className="btn btn-light mt-4 justify-center px-6 py-2.5 text-[0.7rem]"
       >
         {cookie.bottone}
       </button>

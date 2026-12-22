@@ -1,16 +1,19 @@
-import { useLayoutEffect } from 'react'
-import { useLocation } from 'react-router-dom'
-import { vaiAllaSezione, vaiInCima } from '../lib/scorri.js'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { sipario } from '../lib/ambiente.js'
+import { useRottaMostrata } from '../lib/rotta.js'
+import { ripristinaScroll, vaiAllaSezione, vaiInCima } from '../lib/scorri.js'
 
-// La sezione è raggiungibile solo quando il Preloader della Home ha finito:
-// finché è a schermo tiene body overflow:hidden e ogni tentativo di scroll
-// fallisce in silenzio. Non basta ascoltare `sf:ready`: quel segnale è
-// idempotente e alla seconda visita della Home risulta già emesso, mentre il
-// Preloader si rimonta e ri-blocca comunque lo scroll. E non si può nemmeno
-// dare una scadenza fissa (il Preloader può restare fino a MAX_ATTESA_MS +
-// dissolvenza): si aspetta la CONDIZIONE, cioè lo scroll di nuovo libero.
+// Dove si era arrivati in ogni voce della cronologia (location.key): Indietro e
+// Avanti riportano lì. In memoria: a scheda ricaricata si riparte dalla cima.
+const posizioni = new Map()
+
+// La sezione è raggiungibile solo a scroll libero: finché Preloader o age gate
+// sono a schermo ogni tentativo fallisce in silenzio. Non c'è una scadenza fissa
+// da aspettare (il Preloader può restare fino a MAX_ATTESA_MS, l'age gate finché
+// non si risponde): si aspetta la CONDIZIONE. E il sipario del
+// cambio pagina alzato, perché la discesa si deve vedere.
 function pronto(hash) {
-  return document.body.style.overflow !== 'hidden' && document.querySelector(hash)
+  return !sipario() && document.body.style.overflow !== 'hidden' && document.querySelector(hash)
 }
 
 // Ad ogni cambio rotta la pagina deve ripartire dall'inizio, senza ereditare
@@ -22,13 +25,38 @@ function pronto(hash) {
 // ScrollTrigger calcolerebbe le posizioni iniziali delle sezioni con lo
 // scrollY ancora vecchio.
 export default function ScrollToTop() {
-  const { pathname, hash } = useLocation()
+  const { location, tipo } = useRottaMostrata()
+  const { pathname, hash, key } = location
+  const chiave = useRef(key)
+
+  // Si registra a ogni scroll e non all'uscita: quando questo componente viene a
+  // sapere del cambio rotta il DOM è già quello nuovo, e la posizione persa.
+  useEffect(() => {
+    const segna = () => posizioni.set(chiave.current, window.scrollY)
+    window.addEventListener('scroll', segna, { passive: true })
+    return () => window.removeEventListener('scroll', segna)
+  }, [])
 
   useLayoutEffect(() => {
+    chiave.current = key
+  }, [key])
+
+  useLayoutEffect(() => {
+    // Letta subito: il ritorno in cima qui sotto la sovrascriverebbe.
+    const salvata = tipo === 'POP' ? posizioni.get(key) : undefined
+
     // In ogni caso si atterra in cima: senza ancora è la destinazione finale,
     // con l'ancora è il punto di partenza della discesa. Immediato — è un
     // cambio pagina, non deve vedersi.
     vaiInCima({ immediato: true })
+
+    // Indietro/Avanti: si passa comunque dallo 0 (useReveal misura la prima
+    // schermata lì) e si torna al punto lasciato nel frame stesso, prima del
+    // paint. Vince sull'ancora: conta dove si era, non da dove si era entrati.
+    if (salvata !== undefined) {
+      const raf = requestAnimationFrame(() => ripristinaScroll(salvata))
+      return () => cancelAnimationFrame(raf)
+    }
 
     if (!hash) {
       // Se il click parte mentre la pagina precedente sta ancora scorrendo per

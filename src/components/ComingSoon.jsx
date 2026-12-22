@@ -70,11 +70,11 @@ export default function ComingSoon() {
         <SplitHeading
           as="h2"
           data-reveal-words
-          className="mt-4 font-display text-[clamp(1.7rem,3.5vw,2.6rem)] leading-tight text-antracite"
+          className="mt-5 font-display text-[clamp(1.7rem,3.5vw,2.6rem)] leading-tight text-antracite"
         >
           {comingSoon.title}
         </SplitHeading>
-        <p data-reveal className="mt-4 font-prose text-lg text-antracite/60 md:text-[1.24rem]">
+        <p data-reveal className="mt-4 font-prose text-lg text-antracite/70 md:text-[1.24rem]">
           {comingSoon.text}
         </p>
         <div

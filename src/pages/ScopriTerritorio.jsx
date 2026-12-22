@@ -4,67 +4,49 @@ import SplitHeading from '../components/SplitHeading.jsx'
 import useReveal from '../hooks/useReveal.js'
 import { scopriTerritorioPage } from '../data/content.js'
 
-// Pin in stile Google Maps, ridisegnato con i colori di brand: profilo e
-// cerchio interno in antracite (#1D1D1B), corpo in tortora (#A48A7B). I colori
-// sono scritti come classi Tailwind (fill-*/stroke-*) sui token, non in hex.
-function PinMappa({ className = '' }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className={`drop-shadow-lg ${className}`}
-    >
-      <path
-        d="M12 1.75c-4.28 0-7.75 3.47-7.75 7.75 0 5.4 6.86 11.7 7.15 11.97a.88.88 0 0 0 1.2 0c.29-.27 7.15-6.57 7.15-11.97 0-4.28-3.47-7.75-7.75-7.75Z"
-        className="fill-tortora stroke-antracite"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <circle cx="12" cy="9.5" r="2.75" className="fill-antracite" />
-    </svg>
-  )
-}
-
 // Il box mappa non è un embed di Google (servirebbe una chiave API e un iframe
 // di terze parti che romperebbe la coerenza cromatica): è una mappa REALE della
 // Val di Cembra generata da tile OpenStreetMap e servita in locale come
 // immagine, centrata su Giovo. Fa da link alla ricerca su Google Maps.
 function BoxMappa({ mappa }) {
   return (
-    <a
-      href={mappa.href}
-      target="_blank"
-      rel="noreferrer"
-      className="group relative block aspect-[4/3] w-full overflow-hidden rounded-2xl border border-antracite/15 bg-creta shadow-2xl shadow-antracite/15 transition-shadow duration-500 hover:shadow-antracite/25"
-    >
-      {/* Mappa reale (OpenStreetMap), centrata su Giovo: il pin di brand qui
-          sotto vi cade esattamente sopra. Leggero zoom all'hover, come su Maps. */}
-      <img
-        src={mappa.src}
-        alt={mappa.alt}
-        loading="lazy"
-        decoding="async"
-        width="1280"
-        height="960"
-        className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-      />
+    <figure className="w-full">
+      {/* Render 3D del terreno, centrato su Giovo: il pin di brand cade al centro
+          esatto del riquadro. Il click apre la ricerca su Google Maps. */}
+      <a
+        href={mappa.href}
+        target="_blank"
+        rel="noreferrer"
+        className="group relative block aspect-[4/3] w-full overflow-hidden"
+      >
+        <img
+          src={mappa.src}
+          alt={mappa.alt}
+          loading="lazy"
+          decoding="async"
+          width="1280"
+          height="960"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+        />
+      </a>
 
-      {/* Il pin è sovrapposto in assoluto e ancorato con la punta al centro
-          del box (translate -100% in Y = la punta, non il centro, sta sul
-          punto = Giovo). Un piccolo sollevamento all'hover, come su Maps. */}
-      <PinMappa className="absolute left-1/2 top-1/2 h-14 w-14 -translate-x-1/2 -translate-y-full transition-transform duration-300 group-hover:-translate-y-[115%]" />
-      <span className="absolute left-1/2 top-1/2 h-2 w-4 -translate-x-1/2 rounded-[50%] bg-antracite/25 blur-[2px]" />
-
-      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 bg-gradient-to-t from-offwhite via-offwhite/90 to-transparent p-5 pt-12">
+      {/* Didascalia fuori dall'immagine, sul fondo creta della sezione. */}
+      <figcaption className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-display text-lg text-antracite">{mappa.label}</p>
-          <p className="mt-1 font-prose text-sm text-antracite/60 md:text-[0.95rem]">{mappa.sublabel}</p>
+          <p className="mt-1 font-prose text-sm text-antracite/70 md:text-[0.95rem]">{mappa.sublabel}</p>
+          <p className="mt-2 font-prose text-xs text-antracite/70">{mappa.attribuzione}</p>
         </div>
-        <span className="eyebrow whitespace-nowrap text-moro underline-offset-4 group-hover:underline">
+        <a
+          href={mappa.href}
+          target="_blank"
+          rel="noreferrer"
+          className="eyebrow inline-flex min-h-11 items-center whitespace-nowrap sm:-mb-3 text-moro underline-offset-4 hover:underline"
+        >
           {mappa.cta}
-        </span>
-      </div>
-    </a>
+        </a>
+      </figcaption>
+    </figure>
   )
 }
 
@@ -76,7 +58,7 @@ export default function ScopriTerritorio() {
 
   return (
     <>
-      <main>
+      <main id="contenuto" tabIndex={-1} className="outline-none">
         {/* pt maggiorato: la navbar è fissa e qui non c'è una hero full-bleed
             a farle da sfondo — il contenuto deve iniziare sotto di lei. */}
         <section
@@ -85,7 +67,7 @@ export default function ScopriTerritorio() {
           className="relative overflow-hidden bg-offwhite pb-[clamp(5rem,12vw,9rem)] pt-[clamp(8rem,15vw,11rem)]"
         >
           <SfondoSezione src={scopriTerritorioPage.background.src} opacita={0.5}>
-            <div className="absolute inset-0 bg-gradient-to-b from-offwhite via-offwhite/88 to-offwhite/72" />
+            <div className="absolute inset-0 bg-gradient-to-b from-offwhite via-offwhite/[0.88] to-offwhite/[0.72]" />
           </SfondoSezione>
           <div className="relative mx-auto max-w-7xl px-7 sm:px-8">
             <div className="mx-auto max-w-3xl text-center">
@@ -109,8 +91,10 @@ export default function ScopriTerritorio() {
                 <img
                   data-reveal-img
                   src={scopriTerritorioPage.image.src}
+                  srcSet={scopriTerritorioPage.image.srcSet}
+                  sizes="(min-width: 1088px) 1024px, calc(100vw - 3.5rem)"
                   alt={scopriTerritorioPage.image.alt}
-                  loading="lazy"
+                  fetchpriority="high"
                   decoding="async"
                   width="1800"
                   height="1013"
@@ -119,7 +103,7 @@ export default function ScopriTerritorio() {
               </div>
               <figcaption
                 data-reveal
-                className="mt-5 text-center font-prose text-sm leading-relaxed md:text-[0.95rem] text-antracite/60"
+                className="mt-5 text-center font-prose text-sm leading-relaxed md:text-[0.95rem] text-antracite/70"
               >
                 {scopriTerritorioPage.image.caption}
               </figcaption>
@@ -145,7 +129,7 @@ export default function ScopriTerritorio() {
               >
                 {scopriTerritorioPage.paragraphsTitle}
               </SplitHeading>
-              <div className="mt-6 space-y-5">
+              <div className="mt-7 space-y-5">
                 {scopriTerritorioPage.paragraphs.map((p, i) => (
                   <p
                     key={i}
@@ -171,7 +155,7 @@ export default function ScopriTerritorio() {
           className="relative overflow-hidden bg-offwhite py-[clamp(5rem,12vw,9rem)]"
         >
           <SfondoSezione src={scopriTerritorioPage.newsBackground.src} opacita={0.55}>
-            <div className="absolute inset-0 bg-gradient-to-b from-offwhite/95 via-offwhite/85 to-offwhite/80 md:bg-gradient-to-r md:from-offwhite/28 md:via-offwhite/80 md:to-offwhite" />
+            <div className="absolute inset-0 bg-gradient-to-b from-offwhite/95 via-offwhite/85 to-offwhite/80 md:bg-gradient-to-r md:from-offwhite/[0.28] md:via-offwhite/80 md:to-offwhite" />
           </SfondoSezione>
           <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-7 sm:px-8 md:grid-cols-2 md:gap-16 lg:gap-24">
             <div className="md:order-2">
@@ -185,7 +169,7 @@ export default function ScopriTerritorio() {
               >
                 {news.titolo}
               </SplitHeading>
-              <div className="mt-6 space-y-5">
+              <div className="mt-7 space-y-5">
                 {news.paragrafi.map((p, i) => (
                   <p
                     key={i}

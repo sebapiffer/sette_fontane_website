@@ -41,7 +41,7 @@ function BloccoAlternato({ blocco, immagineASinistra }) {
           >
             {blocco.titolo}
           </SplitHeading>
-          <div className="mt-6 space-y-5">
+          <div className="mt-7 space-y-5">
             {blocco.testo.map((p, j) => (
               <p
                 key={j}
@@ -80,7 +80,7 @@ export default function ScopriAzienda() {
 
   return (
     <>
-      <main>
+      <main id="contenuto" tabIndex={-1} className="outline-none">
         {/* pt maggiorato: la navbar è fissa (come in Home) e qui, a
             differenza della Hero, non c'è una sezione full-bleed sotto a
             farle da sfondo — il contenuto deve iniziare sotto di lei. */}
@@ -124,8 +124,10 @@ export default function ScopriAzienda() {
                 <img
                   data-reveal-img
                   src={scopriAziendaPage.gruppo.src}
+                  srcSet={scopriAziendaPage.gruppo.srcSet}
+                  sizes="(min-width: 1088px) 1024px, calc(100vw - 3.5rem)"
                   alt={scopriAziendaPage.gruppo.alt}
-                  loading="lazy"
+                  fetchpriority="high"
                   decoding="async"
                   width="1800"
                   height="1100"
@@ -134,7 +136,7 @@ export default function ScopriAzienda() {
               </div>
               <figcaption
                 data-reveal
-                className="mt-5 text-center font-prose text-sm leading-relaxed md:text-[0.95rem] text-antracite/60"
+                className="mt-5 text-center font-prose text-sm leading-relaxed md:text-[0.95rem] text-antracite/70"
               >
                 {scopriAziendaPage.gruppo.caption}
               </figcaption>

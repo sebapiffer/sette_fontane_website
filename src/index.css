@@ -40,12 +40,40 @@
   font-display: swap;
 }
 
+/* Fallback con le misure dei font di brand (calcolate dai ttf sulla frequenza
+   delle lettere in italiano): finché i woff2 non arrivano le righe hanno già la
+   larghezza giusta, e allo scambio il testo non si sposta. */
+@font-face {
+  font-family: 'LT Wave Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 95.9%;
+  ascent-override: 93.7%;
+  descent-override: 26.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Mason Sans Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 97.2%;
+}
+
 @layer base {
   html {
+    /* Bloccare lo scroll toglie la scrollbar: senza lo spazio riservato la
+       pagina si sposterebbe di lato a ogni menu o zoom aperto. */
+    scrollbar-gutter: stable;
     scroll-behavior: smooth;
   }
   body {
     @apply bg-antracite font-sans text-antracite antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
   }
   ::selection {
     @apply bg-tortora text-offwhite;
@@ -53,6 +81,14 @@
   :focus-visible {
     outline: 2px solid #a48a7b;
     outline-offset: 3px;
+  }
+  /* Tortora su creta si ferma a 2.87:1: sui fondi chiari l'anello è moro. La
+     navbar cambia fondo sotto di sé, quindi segue il proprio testo. */
+  [data-nav-theme='light'] :focus-visible {
+    outline-color: #634e42;
+  }
+  header :focus-visible {
+    outline-color: currentColor;
   }
 }
 
@@ -66,11 +102,17 @@
     @apply font-sans text-[0.7rem] font-medium uppercase tracking-[0.35em] md:text-[0.78rem];
   }
   .btn {
-    @apply relative isolate inline-flex items-center gap-3 overflow-hidden rounded-full border px-8 py-3
+    @apply relative isolate inline-flex min-h-11 items-center gap-3 overflow-hidden rounded-full border px-8 py-3
       font-sans text-[0.72rem] font-medium uppercase tracking-[0.25em];
     /* Il colore del testo cambia con un piccolo ritardo, quando il liquido
        lo sta già raggiungendo; il bordo reagisce subito. */
-    transition: color 0.4s ease 0.12s, border-color 0.3s ease;
+    transition: color 0.4s ease 0.12s, border-color 0.3s ease,
+      transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* Pressione: scende in fretta sotto il dito, risale più morbida (sopra). */
+  .btn:active {
+    transform: scale(0.97);
+    transition: color 0.4s ease 0.12s, border-color 0.3s ease, transform 0.12s ease-out;
   }
   .btn-dark {
     @apply border-antracite/40 text-antracite hover:border-antracite hover:text-offwhite;
@@ -86,6 +128,16 @@
   .btn-light::after {
     @apply bg-sabbia;
   }
+}
+
+/* La spaziatura cade anche DOPO l'ultima lettera, e nel testo centrato lo spinge
+   a sinistra di mezzo tracking: si pareggia con un rientro uguale davanti. Nei
+   pulsanti con la freccia non serve, lì quello spazio fa parte del gap. */
+.text-center .eyebrow {
+  padding-left: 0.35em;
+}
+.btn:not(:has(svg)) {
+  text-indent: 0.25em;
 }
 
 /* Riempimento "liquido" dei pulsanti: due blob quadrati dagli angoli molto
@@ -112,11 +164,23 @@
   opacity: 0.55;
   transition-duration: 0.65s;
 }
-.btn:hover::before {
-  transform: translateY(-72%) rotate(0.45turn);
+/* La stessa query che Tailwind usa per hover: (vedi `future` nel config):
+   riempimento e cambio di colore del testo devono partire insieme o per niente. */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover::before {
+    transform: translateY(-72%) rotate(0.45turn);
+  }
+  .btn:hover::after {
+    transform: translateY(-72%) rotate(-0.4turn);
+  }
 }
-.btn:hover::after {
-  transform: translateY(-72%) rotate(-0.4turn);
+
+/* Chi arriva da tastiera su un blocco non ancora rivelato dallo scroll deve
+   vederlo: la rivelazione scrive opacity inline, da qui l'!important. */
+[data-reveal]:focus-within,
+[data-reveal] a:focus-visible *,
+.territorio-content > :focus-within {
+  opacity: 1 !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .btn::before,
@@ -125,10 +189,6 @@
   }
   .btn {
     transition: none;
-  }
-  /* Niente video in movimento: resta il fondo antracite della hero. */
-  .hero-media {
-    display: none;
   }
 }
 
@@ -142,10 +202,10 @@
 
    Le misure non sono a occhio: ruotando di 45° attorno al capo sinistro una
    barra lunga W proietta una diagonale d = W/√2, più corta di W. Perché la
-   croce sia simmetrica e centrata nel box servono quindi left = (W − d)/2
+   croce sia simmetrica e centrata nel box servono quindi uno scarto a destra di (W − d)/2
    (recupera lo spazio che la rotazione lascia a destra), la barra bassa a
    top = d e un box alto d + spessore. Con W = 24 → d ≈ 17: box 24×19,
-   left 3.5px. Così le due barre si incrociano esattamente al centro. */
+   scarto 3.5px. Così le due barre si incrociano esattamente al centro. */
 .burger {
   position: relative;
   display: block;
@@ -153,6 +213,12 @@
   height: 19px;
   background: transparent;
   cursor: pointer;
+}
+/* Area di tocco 44×44 attorno a un disegno di 24×19. */
+.burger::before {
+  content: '';
+  position: absolute;
+  inset: -12.5px -10px;
 }
 .burger span {
   position: absolute;
@@ -163,9 +229,9 @@
   border-radius: 9px;
   background: currentColor;
   opacity: 1;
-  transform: rotate(0deg);
-  transition: transform 0.25s ease-in-out, width 0.25s ease-in-out,
-    opacity 0.25s ease-in-out, top 0.25s ease-in-out, left 0.25s ease-in-out;
+  transform: translateX(0) rotate(0deg);
+  /* solo transform e opacity: niente layout durante la croce */
+  transition: transform 0.25s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.25s ease-in-out;
 }
 .burger span:nth-of-type(1) {
   top: 0;
@@ -173,51 +239,53 @@
 }
 .burger span:nth-of-type(2) {
   top: 50%;
-  transform: translateY(-50%);
+  transform: translateY(-50%) scaleX(1);
   transform-origin: left center;
 }
 .burger span:nth-of-type(3) {
-  top: 100%;
-  transform: translateY(-100%);
+  top: 17px;
   transform-origin: left center;
 }
 .burger[aria-expanded='true'] span:nth-of-type(1) {
-  top: 0;
-  left: 3.5px;
-  transform: rotate(45deg);
+  transform: translateX(3.5px) rotate(45deg);
 }
 .burger[aria-expanded='true'] span:nth-of-type(2) {
-  width: 0;
+  transform: translateY(-50%) scaleX(0);
   opacity: 0;
 }
 .burger[aria-expanded='true'] span:nth-of-type(3) {
-  top: 17px;
-  left: 3.5px;
-  transform: rotate(-45deg);
+  transform: translateX(3.5px) rotate(-45deg);
 }
 
 /* Bottiglia San Florian: stato zoomato gestito da GSAP Flip.
-   Le media query definiscono il layout finale responsive del Flip. */
+   Le media query definiscono il layout finale responsive del Flip.
+   top + height è la base della bottiglia: se cambiano, vanno aggiornati anche
+   il piano d'appoggio (.sf-piano-zoom) e il pt delle note in SanFlorian.jsx. */
 .sf-bottle {
   will-change: transform, opacity;
 }
 .sf-bottle.bottle-zoom {
   position: fixed;
   z-index: 70;
-  top: 6vh;
+  top: 5svh;
   left: 50%;
   transform: translateX(-50%);
-  height: 44vh;
+  height: 43svh;
   width: auto;
   max-width: none;
+  /* Sta sopra l'overlay: senza questo intercetta tocchi e rotellina. */
+  pointer-events: none;
 }
 @media (min-width: 1024px) {
   .sf-bottle.bottle-zoom {
-    top: 50%;
+    /* Al centro della fascia destra di 40vw, la stessa del piano d'appoggio:
+       i due formati, di larghezza diversa, condividono così l'asse. Sotto la
+       base restano 14svh per luce e riflesso. */
+    top: 10svh;
     left: auto;
-    right: 10vw;
-    transform: translateY(-50%);
-    height: 82vh;
+    right: 20vw;
+    transform: translateX(50%);
+    height: 76svh;
   }
 }
 
@@ -229,6 +297,8 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    /* o le animazioni infinite (animate-pulse) sfarfallano a ogni frame */
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

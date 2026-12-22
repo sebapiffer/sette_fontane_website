@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import DropsLogo from './DropsLogo.jsx'
 import Wordmark from './Wordmark.jsx'
 import { site, nav } from '../data/content.js'
+import useTrappolaFuoco from '../hooks/useTrappolaFuoco.js'
+import { riduciMovimento } from '../lib/ambiente.js'
+import { useRottaMostrata } from '../lib/rotta.js'
 import { vaiAllaSezione, vaiInCima } from '../lib/scorri.js'
+import { bloccaScroll, sbloccaScroll } from '../lib/bloccoScroll.js'
 
 // Navbar globale (montata una sola volta in App.jsx, fuori dalle Routes):
 // stessa intestazione fissa e reattiva al tema su Home e su ogni pagina
@@ -14,8 +18,14 @@ export default function Navbar() {
   const [theme, setTheme] = useState('dark') // tema della sezione sottostante
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
+  // Il menu resta montato anche mentre si dissolve in chiusura.
+  const [montato, setMontato] = useState(false)
+  if (open && !montato) setMontato(true)
+  const radice = useRef(null)
   const menuRef = useRef(null)
-  const { pathname } = useLocation()
+  const burger = useRef(null)
+  const inUscita = useRef(false)
+  const { pathname } = useRottaMostrata().location
   const inHome = pathname === '/'
 
   const onLight = theme === 'light'
@@ -61,25 +71,82 @@ export default function Navbar() {
 
   // Menu a comparsa: blocco dello scroll + chiusura con Esc
   useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : ''
-    const onKey = (e) => e.key === 'Escape' && setOpen(false)
+    if (!open) return
+    bloccaScroll('menu')
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      // La voce che aveva il fuoco sta per sparire.
+      burger.current?.focus()
+      setOpen(false)
+    }
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
+      sbloccaScroll('menu')
     }
   }, [open])
 
+  // Il blocco va rilasciato QUI e non aspettando la pulizia dell'effect, che
+  // gira dopo il paint: a Lenis fermo scrollTo non fa nulla, quindi né la
+  // discesa alla sezione né il ritorno in cima di ScrollToTop partirebbero.
+  // La pulizia che arriva dopo trova la chiave già tolta e non fa niente.
+  const chiudiMenu = () => {
+    sbloccaScroll('menu')
+    setOpen(false)
+  }
+
+  // Le voci che cambiano pagina non chiudono il menu al click: resta fermo
+  // mentre il sipario gli si chiude sopra, e se ne va qui, a pagina scambiata.
+  // Chiudendolo subito, per un attimo ricomparirebbe la pagina che si lascia.
+  useEffect(() => {
+    chiudiMenu()
+  }, [pathname])
+
+  // Con il menu aperto Tab gira fra intestazione (burger compreso) e voci.
+  useTrappolaFuoco(radice, open)
+
   useGSAP(
     () => {
-      if (!open) return
-      gsap.from(menuRef.current.querySelectorAll('a'), {
-        autoAlpha: 0,
-        y: 28,
-        duration: 0.6,
-        ease: 'power2.out',
-        stagger: 0.07,
-      })
+      const menu = menuRef.current
+      if (!menu) return
+      if (riduciMovimento()) {
+        if (!open) setMontato(false)
+        return
+      }
+      if (!open) {
+        inUscita.current = true
+        gsap.to(menu, {
+          autoAlpha: 0,
+          duration: 0.2,
+          ease: 'power2.in',
+          overwrite: true,
+          onComplete: () => {
+            inUscita.current = false
+            setMontato(false)
+          },
+        })
+        return
+      }
+      // Riaperto mentre si stava dissolvendo: riprende da dov'è.
+      if (inUscita.current) {
+        inUscita.current = false
+        gsap.to(menu, { autoAlpha: 1, duration: 0.2, ease: 'power2.out', overwrite: true })
+        return
+      }
+      gsap.fromTo(menu, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.25, ease: 'power2.out' })
+      gsap.fromTo(
+        menu.querySelectorAll('.menu-voce'),
+        { opacity: 0, y: 16 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.45,
+          ease: 'power3.out',
+          stagger: 0.04,
+          // il colore a riposo e in hover lo decide il CSS
+          clearProps: 'opacity,transform',
+        }
+      )
     },
     { dependencies: [open] }
   )
@@ -90,32 +157,36 @@ export default function Navbar() {
   // link continua a funzionare da ancora normale.
   const scorriA = (hash) => (e) => {
     e.preventDefault()
-    setOpen(false)
-    // Il menu sblocca lo scroll nel proprio effect, che gira DOPO il paint:
-    // partire subito significherebbe animare a body ancora overflow:hidden,
-    // cioè non muoversi affatto. Lo si sblocca qui, un attimo prima; l'effect
-    // poi riassegnerà '' su una proprietà già vuota.
-    document.body.style.overflow = ''
+    chiudiMenu()
     vaiAllaSezione(hash)
     // La URL deve comunque riflettere la sezione (link condivisibile, tasto
     // indietro): replaceState e non il router, che rimonterebbe la rotta e
-    // rimanderebbe ScrollToTop a rifare da capo il lavoro appena fatto.
-    window.history.replaceState(null, '', hash)
+    // rimanderebbe ScrollToTop a rifare da capo il lavoro appena fatto. Lo
+    // stato si conserva: ci vive la key con cui ScrollToTop ritrova lo scroll.
+    window.history.replaceState(window.history.state, '', hash)
   }
 
   const tornaInCima = (e) => {
     e.preventDefault()
+    chiudiMenu()
     vaiInCima()
-    window.history.replaceState(null, '', window.location.pathname)
+    window.history.replaceState(window.history.state, '', window.location.pathname)
   }
 
   return (
-    <>
+    <div ref={radice}>
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${
-          scrolled && !open ? 'bg-offwhite/5 backdrop-blur-md' : ''
-        } ${onLight && !open ? 'text-antracite' : 'text-offwhite'}`}
+          onLight && !open ? 'text-antracite' : 'text-offwhite'}`}
       >
+        {/* Strato a parte: backdrop-filter non ha transizione, ma la sua
+            opacità sì, e la sfocatura entra sfumando. */}
+        <div
+          aria-hidden="true"
+          className={`absolute inset-0 -z-10 bg-offwhite/5 backdrop-blur-md transition-opacity duration-300 ${
+            scrolled && !open ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
         <div className="mx-auto flex max-w-7xl items-center justify-between px-7 py-4 sm:px-8">
           {/* In Home il logo risale alla hero in scroll animato; dalle
               sottopagine è un link di rotta verso la Home. */}
@@ -123,7 +194,7 @@ export default function Navbar() {
             <a
               href="#top"
               onClick={tornaInCima}
-              className="flex items-center gap-3"
+              className="-my-1 flex items-center gap-3 py-1"
               aria-label="Sette Fontane — inizio pagina"
             >
               <DropsLogo className="h-9 w-auto text-tortora" />
@@ -133,7 +204,7 @@ export default function Navbar() {
           ) : (
             <Link
               to="/"
-              className="flex items-center gap-3"
+              className="-my-1 flex items-center gap-3 py-1"
               aria-label="Sette Fontane — torna alla home"
             >
               <DropsLogo className="h-9 w-auto text-tortora" />
@@ -147,6 +218,7 @@ export default function Navbar() {
               viaggia su aria-expanded, che il CSS usa come selettore — così
               non serve né una checkbox nascosta né una classe in più. */}
           <button
+            ref={burger}
             type="button"
             onClick={() => setOpen(!open)}
             aria-expanded={open}
@@ -160,50 +232,65 @@ export default function Navbar() {
         </div>
       </header>
 
-      {open && (
+      {montato && (
         <nav
           ref={menuRef}
-          className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-antracite/95 backdrop-blur-lg"
+          // Lenis è fermo e mangerebbe la rotellina anche qui dentro.
+          data-lenis-prevent
+          className={`fixed inset-0 z-40 flex flex-col items-center overflow-y-auto overscroll-contain bg-antracite/95 backdrop-blur-lg ${
+            open ? '' : 'pointer-events-none'
+          }`}
           aria-label="Navigazione principale"
         >
-          {nav.links.map((link) => {
-            const classi =
-              'font-display text-[clamp(1.9rem,6vw,3.4rem)] text-offwhite/90 transition-colors hover:text-tortora'
+          {/* my-auto e non justify-center: su uno schermo basso il centrato
+              taglierebbe le prime voci senza modo di raggiungerle. */}
+          <div className="my-auto flex flex-col items-center gap-2 py-20">
+            {nav.links.map((link) => {
+              const classi =
+                'menu-voce font-display text-[clamp(1.9rem,6vw,3.4rem)] text-offwhite/90 transition-colors hover:text-tortora aria-[current=page]:text-tortora'
 
-            // Voce con una pagina dedicata: link di rotta, ovunque ci si trovi.
-            if (link.to) {
-              return (
-                <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className={classi}>
+              // Voce con una pagina dedicata: link di rotta, ovunque ci si trovi.
+              if (link.to) {
+                return (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    // Sulla pagina in cui si è già il router non farebbe nulla:
+                    // si torna in cima.
+                    onClick={link.to === pathname ? tornaInCima : undefined}
+                    aria-current={link.to === pathname ? 'page' : undefined}
+                    className={classi}
+                  >
+                    {link.label}
+                  </Link>
+                )
+              }
+              // Voce che vive solo nella home: in home è un'ancora nativa, da una
+              // sottopagina è la rotta "/" con l'ancora in coda (ScrollToTop la
+              // intercetta e scrolla alla sezione una volta montata).
+              return inHome ? (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={scorriA(link.href)}
+                  className={classi}
+                >
+                  {link.label}
+                </a>
+              ) : (
+                <Link
+                  key={link.href}
+                  to={`/${link.href}`}
+                  className={classi}
+                >
                   {link.label}
                 </Link>
               )
-            }
-            // Voce che vive solo nella home: in home è un'ancora nativa, da una
-            // sottopagina è la rotta "/" con l'ancora in coda (ScrollToTop la
-            // intercetta e scrolla alla sezione una volta montata).
-            return inHome ? (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={scorriA(link.href)}
-                className={classi}
-              >
-                {link.label}
-              </a>
-            ) : (
-              <Link
-                key={link.href}
-                to={`/${link.href}`}
-                onClick={() => setOpen(false)}
-                className={classi}
-              >
-                {link.label}
-              </Link>
-            )
-          })}
-          <p className="eyebrow mt-10 text-tortora/70">{site.location}</p>
+            })}
+            <p className="menu-voce eyebrow mt-10 pl-[0.35em] text-tortora">{site.location}</p>
+          </div>
         </nav>
       )}
-    </>
+    </div>
   )
 }

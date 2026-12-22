@@ -6,6 +6,15 @@
 // sotto GitHub Pages, dove il sito vive in una sottocartella. In dev è '/'.
 const asset = (p) => import.meta.env.BASE_URL + p.replace(/^\//, '')
 
+// Le foto d'apertura delle sottopagine esistono anche a 800 e 1200 px
+// (`nome-800.webp`, `nome-1200.webp`), così un telefono non scarica quella da
+// desktop. Sostituendo la foto vanno rigenerate anche le due riduzioni.
+const riduzioni = (nome, larghezza) =>
+  [800, 1200]
+    .map((w) => `${asset(`/img/${nome}-${w}.webp`)} ${w}w`)
+    .concat(`${asset(`/img/${nome}.webp`)} ${larghezza}w`)
+    .join(', ')
+
 // Indirizzo unico della cantina: lo usano sia i contatti nel footer sia il
 // mailto di richiesta acquisto del San Florian — va cambiato solo qui.
 const emailCantina = 'info@settefontanewinery.com'
@@ -17,11 +26,29 @@ export const site = {
   location: 'Giovo · Val di Cembra · Trentino',
 }
 
+// Titolo della scheda per rotta (vedi RottaAttiva). Quello della Home è lo
+// stesso di index.html: vanno cambiati insieme.
+export const titoliPagina = {
+  '/': 'Sette Fontane — Maso e cantina biologica a Giovo, Trentino',
+  '/scopri-azienda': "L'azienda — Sette Fontane",
+  '/chi-siamo': 'Chi siamo — Sette Fontane',
+  '/scopri-territorio': 'Il territorio — Sette Fontane',
+}
+export const titoloNonTrovata = 'Pagina non trovata — Sette Fontane'
+
+export const nonTrovata = {
+  eyebrow: 'Errore 404',
+  titolo: 'Questa pagina non esiste',
+  testo: 'L’indirizzo potrebbe essere cambiato o contenere un errore.',
+  cta: 'Torna alla home',
+}
+
 // Voci del menu: quelle con una pagina di approfondimento sono rotte (`to`),
 // così dal menu ci si arriva diretti; le altre restano ancore alla home
 // (`href`). Dalle sottopagine la Navbar antepone "/" all'ancora e ScrollToTop
 // porta alla sezione dopo il cambio rotta.
 export const nav = {
+  saltaAlContenuto: 'Vai al contenuto',
   links: [
     { label: 'Home', to: '/' },
     // Le voci con una pagina dedicata puntano alla rotta, non all'ancora in
@@ -77,6 +104,11 @@ export const hero = {
   // si vedrebbe comunque.
   video: {
     src: asset('/video/hero-vigna-maso.mp4'),
+    // Un fotogramma del video: si vede finché non parte, e al suo posto con
+    // movimento ridotto.
+    poster: asset('/img/hero-poster.webp'),
+    pausa: 'Metti in pausa il video di sfondo',
+    riproduci: 'Riproduci il video di sfondo',
   },
 }
 
@@ -194,12 +226,16 @@ export const sanFlorian = {
       label: 'Renana',
       volume: '0,75 L',
       image: asset('/img/san-florian-renana.webp'),
+      width: 554,
+      height: 1808,
     },
     {
       id: 'magnum',
       label: 'Magnum',
       volume: '1,5 L',
       image: asset('/img/san-florian-magnum.webp'),
+      width: 544,
+      height: 1992,
     },
   ],
   degustazione: {
@@ -267,6 +303,7 @@ export const scopriAziendaPage = {
   // non arriva, il posto lo tiene la veduta aerea del maso e dei suoi filari.
   gruppo: {
     src: asset('/img/maso-dallalto.webp'),
+    srcSet: riduzioni('maso-dallalto', 1800),
     alt: 'Maso Sette Fontane e i suoi vigneti visti dall’alto',
     caption: 'Maso Sette Fontane, sulle Colline Avisiane a 550 metri',
   },
@@ -339,6 +376,7 @@ export const chiSiamoPage = {
   // EXIF a raddrizzarli): il file qui è già ruotato e ritagliato in 16/9.
   image: {
     src: asset('/img/chi-siamo-gruppo.webp'),
+    srcSet: riduzioni('chi-siamo-gruppo', 1600),
     alt: 'Il gruppo al completo davanti al trattore, sui terrazzamenti con la valle alle spalle',
     caption: 'Chi lavora al maso, in vigna e in cantina',
   },
@@ -413,6 +451,7 @@ export const scopriTerritorioPage = {
   // controluce resta un accenno all'angolo invece che il soggetto.
   image: {
     src: asset('/img/valle-di-cembra-panorama.webp'),
+    srcSet: riduzioni('valle-di-cembra-panorama', 1800),
     alt: 'La Valle di Cembra al tramonto: il paese di Giovo, i terrazzamenti vitati e le cime del Brenta',
     caption: 'I terrazzamenti dell’areale al tramonto, con il Brenta all’orizzonte',
   },
@@ -428,13 +467,18 @@ export const scopriTerritorioPage = {
     "Essere affacciati su questo anfiteatro naturale non offre solo una bellezza contemplativa, ma definisce la vita stessa dei nostri vigneti. Da questa posizione privilegiata la tenuta intercetta costantemente la luce del sole e beneficia delle correnti d'aria che risalgono la valle, creando un microclima vivo e ventilato. Lavorare qui significa coltivare ogni filare immersi in uno scenario grandioso, dove la grandezza delle montagne e la forza del fiume si riflettono direttamente nel carattere dei nostri vini. ",
   ],
   mappa: {
-    // Mappa reale della Val di Cembra generata da tile OpenStreetMap e servita
-    // in locale (niente chiave API né iframe di terze parti): centrata su Giovo,
-    // così il pin di brand cade sulla cantina. Leggermente desaturata e velata
-    // di creta per stare nella palette. Attribuzione © OpenStreetMap impressa
-    // nell'immagine. Il box resta un link alla ricerca su Google Maps.
-    src: asset('/img/mappa-val-di-cembra.webp'),
-    alt: 'Mappa della Val di Cembra, in Trentino, con Giovo al centro',
+    // Vista 3D del terreno della Val di Cembra, renderizzata offline: ortofoto
+    // 2015 della Provincia autonoma di Trento (WMS) drappeggiata sul terreno dei
+    // dati di elevazione aperti (tile Terrarium, da SRTM), con i nomi dei luoghi
+    // di OpenStreetMap (ODbL). Nessuna chiave API, nessun servizio esterno a
+    // runtime. Centro: baricentro del comune di Giovo.
+    // DA VERIFICARE PRIMA DELLA PUBBLICAZIONE: la licenza dell'ortofoto 2015
+    // non è confermata (vedi dati.trentino.it / note legali della Provincia).
+    src: asset('/img/mappa-3d-val-di-cembra.webp'),
+    alt: 'Vista 3D del terreno della Val di Cembra, in Trentino, con Giovo al centro',
+    attribuzione: 'Ortofoto © Provincia autonoma di Trento 2015 · Nomi dei luoghi © OpenStreetMap contributors',
+    // Immagine ferma: terreno e ortofoto dalla stessa scena, logo del Maso come sprite
+    // 2D rivolto verso chi guarda, dentro la scena (il terreno davanti lo copre).
     href: 'https://www.google.com/maps/search/?api=1&query=Giovo%2C+Val+di+Cembra%2C+Trentino',
     label: 'Valle di Cembra',
     sublabel: 'Giovo — Trentino, Italia',

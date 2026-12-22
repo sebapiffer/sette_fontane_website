@@ -29,8 +29,10 @@ export default function Territorio() {
         // Il titolo (h2) è escluso qui: è uno SplitHeading, animato parola
         // per parola dal tween subito sotto invece che in blocco con gli
         // altri figli.
+        // opacity e non autoAlpha: `visibility: hidden` toglierebbe la CTA
+        // dal giro di Tab finché non ci si scrolla sopra.
         gsap.from('.territorio-content > *:not(h2)', {
-          autoAlpha: 0,
+          opacity: 0,
           y: 32,
           duration: 0.9,
           ease: 'power2.out',

@@ -17,17 +17,17 @@ function Ritratto({ persona, immagineASinistra }) {
       className="grid grid-cols-1 items-center gap-12 md:grid-cols-2 md:gap-16 lg:gap-24"
     >
       <div className={immagineASinistra ? 'md:order-2' : undefined}>
-        <p data-reveal className="eyebrow text-tortora">
+        <p data-reveal className="eyebrow text-moro">
           {persona.ruolo}
         </p>
         <SplitHeading
           as="h2"
           data-reveal-words
-          className="mt-4 font-display text-[clamp(2rem,4vw,3rem)] leading-[1.1] text-antracite"
+          className="mt-5 font-display text-[clamp(2rem,4vw,3rem)] leading-[1.1] text-antracite"
         >
           {persona.nome}
         </SplitHeading>
-        <div className="mt-6 space-y-5">
+        <div className="mt-7 space-y-5">
           {persona.paragrafi.map((p, i) => (
             <p
               key={i}
@@ -74,7 +74,7 @@ export default function ChiSiamo() {
 
   return (
     <>
-      <main>
+      <main id="contenuto" tabIndex={-1} className="outline-none">
         {/* pt maggiorato: la navbar è fissa e qui non c'è una hero full-bleed
             a farle da sfondo — il contenuto deve iniziare sotto di lei. */}
         <section
@@ -113,8 +113,10 @@ export default function ChiSiamo() {
                 <img
                   data-reveal-img
                   src={chiSiamoPage.image.src}
+                  srcSet={chiSiamoPage.image.srcSet}
+                  sizes="(min-width: 1088px) 1024px, calc(100vw - 3.5rem)"
                   alt={chiSiamoPage.image.alt}
-                  loading="lazy"
+                  fetchpriority="high"
                   decoding="async"
                   width="1600"
                   height="900"
@@ -177,14 +179,14 @@ export default function ChiSiamo() {
               </div>
               <figcaption
                 data-reveal
-                className="mt-4 text-center font-prose text-sm text-antracite/60 md:text-[0.95rem]"
+                className="mt-4 text-center font-prose text-sm text-antracite/70 md:text-[0.95rem]"
               >
                 {radici.foto.caption}
               </figcaption>
             </figure>
 
             <div>
-              <p data-reveal className="eyebrow text-sabbia">
+              <p data-reveal className="eyebrow text-offwhite/75">
                 {radici.eyebrow}
               </p>
               <p
