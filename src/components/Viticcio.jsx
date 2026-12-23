@@ -812,7 +812,7 @@ const CONFIGURAZIONI = [
               : [],
           },
         }),
-        // il ramo sulla foto solo se cade di lato alla testa di Davide: sulle
+        // il ramo sale sulla foto solo se cade di lato alla testa di Davide: sulle
         // finestre strette le finirebbe sopra, sulle larghe fuori dalla foto
         p('#chi-siamo', 0.236, 0.219, {
           ramo:
@@ -822,6 +822,9 @@ const CONFIGURAZIONI = [
         }),
         // passa dietro la testata dei due ritratti e riemerge a destra di Andrea
         p('#chi-siamo .ritratto', 0.6, 0.03),
+        p('#chi-siamo .ritratto', -0.1, 0.038, {
+          ramo: { sopra: 'chiaro', lato: 'destra', lunghezza: 95, angolo: 34 },
+        }, 1),
         p('#chi-siamo .ritratto', 0.5, 0.05, {}, 1),
         p(margineDx, ampio ? 52 / margineDx.w : 0.45, 0.22, {
           ramo: ampio
@@ -834,10 +837,7 @@ const CONFIGURAZIONI = [
             : undefined,
         }),
         p(margineDx, ampio ? 52 / margineDx.w : 0.45, 0.56, {
-          ramo: [
-            ...(ampio ? [{ lato: 'sinistra', lunghezza: 95, angolo: 30 }] : []),
-            { sopra: 'chiaro', lato: 'destra', lunghezza: 95, angolo: 30 },
-          ],
+          ramo: ampio ? { lato: 'sinistra', lunghezza: 95, angolo: 30 } : undefined,
         }),
         // rientra dietro Andrea ed esce nel canale: mai fra foto e didascalia
         p('#chi-siamo .ritratto', 0.75, 0.86, {}, 1),
@@ -968,25 +968,18 @@ const CONFIGURAZIONI = [
     // rallenta rispetto allo scroll e la punta risale dentro la finestra,
     // arrivando sul logo di Coming soon quando è già bene in vista.
     corsa: { inizio: 'top 75%', fine: 'bottom 25%' },
-    // Davanti ai ritratti il tortora si perde nei verdi e nei grigi: lì
-    // (selettore, indice, tratto dell'altezza) la linea si schiarisce.
-    schiarite: [
-      ['#chi-siamo .ritratto', 0, 0, 1],
-      ['#chi-siamo .ritratto', 1, 0, 1],
-    ],
     spessoreLinea: 2.25,
     spessoreRamo: 1.5,
     spessoreFoglia: 1.1,
     foglia: { altezza: 30, lunghezza: 28 },
     // A colonna singola il viticcio è una GUIDA: scende senza mai uscire
-    // dall'inquadratura e accompagna lo scroll. Passa dietro le due foto di
-    // paesaggio, la fascia e la bottiglia: UN ingresso dal bordo alto e UNA
+    // dall'inquadratura e accompagna lo scroll. Passa dietro tutte le
+    // foto, la fascia e la bottiglia: UN ingresso dal bordo alto e UNA
     // uscita dal bordo basso, mai dai lati, dove ne spunterebbero frammenti.
     // Costeggia i testi nel margine (allargato apposta: `max-md:pr-4`/`px-4`
-    // sulle colonne di testo) e, dove c'è un ritratto, si apre in un'ansa
-    // davanti al suo bordo, lontano dalla persona. Cambia lato due volte sole, con
-    // diagonali lunghe: dietro la foto del maso e fra Chi Siamo e Territorio.
-    // Scartati: la linea schiacciata nei 28 px, i passaggi dietro ogni foto
+    // sulle colonne di testo). Dietro ogni foto attraversa in diagonale, così
+    // riemerge sul lato opposto e fra una e l'altra fa un'ansa, mai una riga dritta.
+    // Scartati: la linea schiacciata nei 28 px, quella davanti ai ritratti, i passaggi dietro ogni foto
     // dai lati (frammenti che compaiono e spariscono) e i tratti orizzontali da bordo a
     // bordo (non guidano verso il basso).
     nodi: ({ p, r, area }) => {
@@ -1000,9 +993,9 @@ const CONFIGURAZIONI = [
       const testoMaso = alta('#azienda .space-y-5')
       const maso = alta('#azienda figure')
       const titoloChi = alta('#chi-siamo h2')
-      const davide = alta('#chi-siamo .ritratto', 0)
+      const davide = r('#chi-siamo .ritratto', 0)
       const bioDavide = alta('#chi-siamo figcaption', 0)
-      const andrea = alta('#chi-siamo .ritratto', 1)
+      const andrea = r('#chi-siamo .ritratto', 1)
       const bioAndrea = alta('#chi-siamo figcaption', 1)
       const cta = alta('#chi-siamo .btn-light')
       const testoTerritorio = alta('#territorio .territorio-content')
@@ -1045,20 +1038,29 @@ const CONFIGURAZIONI = [
         }),
         p(titoloChi, 0.09, -0.7, { foglia: { lato: 'sinistra', scala: 0.9, rotazione: -10 } }),
         p(titoloChi, 0.075, 0.6, {
-          ramo: { lato: 'sinistra', lunghezza: 85, angolo: 32 },
+          ramo: { lato: 'destra', lunghezza: 66, angolo: 36 },
         }),
-        // davanti al bordo sinistro dei due ritratti, un'ansa per ciascuno
-        p(davide, 0.13, 0.08),
-        p(davide, 0.19, 0.42),
-        p(davide, 0.09, 0.82),
-        p(bioDavide, 0.045, 0.3),
-        p(bioDavide, 0.06, 0.86, {
-          ramo: { lato: 'sinistra', lunghezza: 80, angolo: 26 },
+        // dietro Davide da sinistra a destra, ansa accanto alla bio, dietro
+        // Andrea da destra a sinistra
+        // un ramo corto sale su ogni ritratto all'ingresso, di lato al viso
+        p(davide, 0.13, 0, {
+          dy: -28,
+          ramo: { sopra: 'chiaro', lato: 'destra', lunghezza: 95, angolo: 16 },
         }),
-        p(andrea, 0.14, 0.06),
-        p(andrea, 0.21, 0.4),
-        p(andrea, 0.09, 0.82),
-        p(bioAndrea, 0.045, 0.3),
+        p(davide, 0.22, 0),
+        p(davide, 0.55, 0.5),
+        p(davide, 0.86, 1),
+        p(bioDavide, 0.95, 0.3),
+        // resta nel margine fino all'ultima riga della bio, poi rientra
+        p(bioDavide, 0.955, 0.8),
+        p(andrea, 0.9, 0, {
+          dy: -26,
+          ramo: { sopra: 'chiaro', lato: 'sinistra', lunghezza: 90, angolo: 20 },
+        }),
+        p(andrea, 0.82, 0),
+        p(andrea, 0.45, 0.5),
+        p(andrea, 0.03, 1),
+        p(bioAndrea, 0.05, 0.32),
         p(bioAndrea, 0.06, 0.85),
         // passa sotto "Conoscici" e scende al margine destro del Territorio
         p(cta, 0.17, 0.6),
@@ -1289,11 +1291,7 @@ export default function Viticcio() {
       const chiave = [config.nome, tracciati.mainBranch, ...tracciati.subBranches.map((r) => r.d)].join('|')
       if (chiave === firma.current) return // evita il ciclo col ResizeObserver
       firma.current = chiave
-      const schiarite = (config.schiarite ?? []).map(([sel, i, da, a]) => {
-        const q = r(sel, i)
-        return [q.y + da * q.h, q.y + a * q.h]
-      })
-      setStato({ w: area.w, h: area.h, config, schiarite, bottiglia: r('.sf-bottle'), ...tracciati })
+      setStato({ w: area.w, h: area.h, config, bottiglia: r('.sf-bottle'), ...tracciati })
     }
 
     let timer
@@ -1454,41 +1452,12 @@ export default function Viticcio() {
           {/* opacità sul gruppo, non sui singoli tratti: gli innesti dei rami
               si sovrappongono alla linea madre e resterebbero visibili */}
           <g ref={gruppo} opacity={OPACITA}>
-            {stato.schiarite.length > 0 && (
-              <defs>
-                <linearGradient
-                  id="viticcio-tinta"
-                  gradientUnits="userSpaceOnUse"
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2={stato.h}
-                >
-                  {/* il passaggio di colore avviene dentro la foto */}
-                  {stato.schiarite.flatMap(([da, a]) =>
-                    [
-                      [da, false],
-                      [da + 36, true],
-                      [a - 36, true],
-                      [a, false],
-                    ].map(([y, chiaro]) => (
-                      <stop
-                        key={y}
-                        offset={y / stato.h}
-                        className={chiaro ? 'text-creta' : undefined}
-                        stopColor="currentColor"
-                      />
-                    ))
-                  )}
-                </linearGradient>
-              </defs>
-            )}
             {stato.tratti.map((d) => (
               <path
                 key={d}
                 className="viticcio-linea"
                 d={d}
-                stroke={stato.schiarite.length > 0 ? 'url(#viticcio-tinta)' : 'currentColor'}
+                stroke="currentColor"
                 strokeWidth={stato.config.spessoreLinea}
                 strokeLinecap="round"
               />

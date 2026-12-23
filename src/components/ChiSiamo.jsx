@@ -40,9 +40,8 @@ export default function ChiSiamo() {
           {chiSiamo.people.map((person) => (
             <figure key={person.name} className="mx-auto w-full max-w-sm">
               {/* .ritratto ancora il viticcio alla sola foto (la figure comprende la
-                  bio); z-10 da md: il viticcio le passa dietro;
-                  su telefono le scorre davanti, sul bordo */}
-              <div className="ritratto relative md:z-10 aspect-[3/4] w-full">
+                  bio); z-10: il viticcio le passa dietro */}
+              <div className="ritratto relative z-10 aspect-[3/4] w-full">
                 <div data-ombra-foto aria-hidden className="ombra-foto ombra-foto-scura" />
                 <div className="relative h-full w-full overflow-hidden">
                   <img
@@ -58,7 +57,7 @@ export default function ChiSiamo() {
                 </div>
               </div>
               {/* sullo stesso livello della foto: resta davanti alla sua ombra */}
-              <figcaption data-reveal className="relative mt-6 md:z-10">
+              <figcaption data-reveal className="relative z-10 mt-6">
                 <h3 className="font-display text-2xl text-offwhite">{person.name}</h3>
                 <p className="eyebrow mt-2 text-tortora">{person.role}</p>
                 {/* La bio è opzionale: oggi non c'è (vedi content.js) e la
