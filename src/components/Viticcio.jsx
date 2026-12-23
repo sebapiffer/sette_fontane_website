@@ -529,7 +529,8 @@ function nodoAvvolgimento({ x, y, w, h }) {
 // aperto a V. Nell'originale era un canale stretto e storto, col picciolo
 // agganciato nell'angolo: il gambo tagliava il lobo.
 // Origine = picciolo, in fondo all'incavo; asse = +y, verso la punta. Il
-// riempimento è pieno sul picciolo, dove arriva il gambo, e si alleggerisce appena verso il bordo.
+// riempimento è pieno sul picciolo, dove arriva il gambo, e sfuma in linea retta
+// verso la punta, come i rami.
 const FOGLIA_D =
   'M0 0C4 -19 7 -37 12 -56C17 -77 23 -103 32 -123C41 -142 50 -162 64 -176C78 -189 98 -199 116 -204C134 -209 153 -207 171 -209C190 -212 209 -216 228 -219C235 -209 244 -201 250 -190C256 -178 257 -160 264 -148C270 -137 278 -128 288 -118C299 -106 317 -96 328 -83C338 -71 348 -57 354 -45C359 -35 359 -26 362 -16C347 -13 331 -12 316 -8C302 -4 286 -1 276 6C268 11 258 18 257 26C256 34 265 45 271 54C277 64 290 71 294 82C298 94 295 108 292 122C289 137 280 152 276 167C272 181 272 194 268 207C264 220 256 232 250 245C239 237 228 227 216 221C204 215 189 210 176 208C164 206 149 202 141 206C134 209 130 216 128 224C125 234 134 249 133 262C131 277 125 293 116 308C105 326 83 346 66 362C51 377 35 388 21 402C8 415 -3 429 -15 442C-28 429 -42 417 -54 404C-65 391 -76 378 -84 364C-92 351 -97 335 -104 322C-110 311 -114 300 -122 292C-131 284 -144 281 -155 275C-150 263 -144 251 -141 240C-138 230 -132 217 -135 210C-137 205 -144 199 -150 199C-158 199 -169 211 -178 218C-188 226 -197 236 -206 245C-217 229 -229 213 -238 196C-247 180 -257 163 -262 147C-266 133 -268 120 -266 107C-264 93 -251 77 -250 64C-249 54 -251 45 -256 38C-262 30 -275 25 -286 21C-299 17 -317 18 -332 16C-330 5 -331 -6 -327 -16C-323 -27 -318 -37 -310 -47C-301 -58 -286 -68 -276 -78C-267 -87 -257 -96 -254 -106C-251 -115 -251 -125 -254 -133C-257 -142 -265 -149 -271 -157C-249 -160 -224 -160 -206 -167C-192 -172 -182 -183 -170 -190C-158 -197 -145 -209 -132 -210C-118 -211 -102 -203 -89 -195C-76 -187 -64 -176 -54 -164C-43 -151 -35 -133 -28 -116C-20 -97 -15 -76 -10 -56C-6 -37 -3 -19 0 0Z'
 const FOGLIA_ALTEZZA = 660 // nelle unità di FOGLIA_D
@@ -1487,10 +1488,10 @@ export default function Viticcio() {
           fill="none"
         >
           <defs>
-            <radialGradient id="viticcio-foglia" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="430">
-              <stop offset="0.25" stopColor="currentColor" />
-              <stop offset="1" stopColor="currentColor" stopOpacity="0.55" />
-            </radialGradient>
+            <linearGradient id="viticcio-foglia" gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="442">
+              <stop offset="0" stopColor="currentColor" />
+              <stop offset="1" stopColor="currentColor" stopOpacity="0.25" />
+            </linearGradient>
           </defs>
           {/* opacità sul gruppo, non sui singoli tratti: gli innesti dei rami
               si sovrappongono alla linea madre e resterebbero visibili */}
