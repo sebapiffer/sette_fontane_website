@@ -107,8 +107,6 @@ export const hero = {
     // Un fotogramma del video: si vede finché non parte, e al suo posto con
     // movimento ridotto.
     poster: asset('/img/hero-poster.webp'),
-    pausa: 'Metti in pausa il video di sfondo',
-    riproduci: 'Riproduci il video di sfondo',
   },
 }
 

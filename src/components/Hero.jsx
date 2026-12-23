@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { Pause, Play } from 'lucide-react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import DropsLogo, { CADUTA_GOCCE } from './DropsLogo.jsx'
@@ -10,18 +9,9 @@ import { vaiAllaSezione } from '../lib/scorri.js'
 
 export default function Hero() {
   const sectionRef = useRef(null)
-  const video = useRef(null)
   // Con movimento ridotto il video non parte (e non si scarica): resta il
-  // fotogramma, e chi vuole lo avvia dal pulsante.
+  // fotogramma.
   const [fermo] = useState(riduciMovimento)
-  // Segue gli eventi del video e non il click: l'autoplay può essere rifiutato
-  // dal browser (risparmio energetico su iPhone), e il pulsante deve dire il vero.
-  const [inMoto, setInMoto] = useState(false)
-
-  const alternaVideo = () => {
-    if (video.current.paused) video.current.play().catch(() => {})
-    else video.current.pause()
-  }
 
   useGSAP(
     () => {
@@ -89,11 +79,8 @@ export default function Hero() {
         <video
           className="h-full w-full object-cover"
           src={hero.video.src}
-          ref={video}
           poster={hero.video.poster}
           autoPlay={!fermo}
-          onPlay={() => setInMoto(true)}
-          onPause={() => setInMoto(false)}
           muted
           loop
           playsInline
@@ -138,19 +125,6 @@ export default function Hero() {
         <span className="pl-[0.3em] text-[0.7rem] uppercase tracking-[0.3em]">{hero.scrollHint}</span>
         <span className="block h-10 w-px animate-pulse bg-current" aria-hidden="true" />
       </a>
-
-      <button
-        type="button"
-        onClick={alternaVideo}
-        aria-label={inMoto ? hero.video.pausa : hero.video.riproduci}
-        className="hero-content absolute bottom-6 right-4 flex h-11 w-11 items-center justify-center text-offwhite/60 transition-colors hover:text-offwhite sm:right-6"
-      >
-        {inMoto ? (
-          <Pause className="h-4 w-4" aria-hidden="true" />
-        ) : (
-          <Play className="h-4 w-4" aria-hidden="true" />
-        )}
-      </button>
     </section>
   )
 }
