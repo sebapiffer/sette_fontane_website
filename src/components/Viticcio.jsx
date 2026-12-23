@@ -57,9 +57,8 @@ import { riduciMovimento, quandoPronto, BREAKPOINT_MD, BREAKPOINT_LG } from '../
 //   4. dove un nodo dichiara `foglia` si genera un RAMOSCELLO — stessa logica
 //      di crescita dei `ramo` maggiori (`catenaGambo`, tangente all'innesto,
 //      poi svolta verso `lato`), ma corto e senza ricciolo finale — e in punta
-//      viene innestata una foglia di vite (il contorno di
-//      `references/leaf-wireframe.svg`, importato com'è: un unico path
-//      stroke, nessun riempimento): il suo punto di attacco (il picciolo, non
+//      viene innestata una foglia di vite (FOGLIA_D,
+//      piena e sfumata): il suo punto di attacco (il picciolo, non
 //      il centro della forma) è ancorato ESATTAMENTE sulla punta del
 //      ramoscello, poi ruotata così che l'asse picciolo→punta prosegua la
 //      tangente lì — la foglia continua il moto del ramoscello. Anche un
@@ -251,12 +250,17 @@ function puntiRiccioloInduttore(punto, direzione, spire, lato) {
 // disegnare un ramo e una foglia. Serve anche in generazione: il ritardo di
 // un sotto-ramo è una frazione della durata di disegno del padre.
 const DURATA_RAMO = 0.05
-// La foglia si disegna in fretta: il contorno è corto ma chiuso, e su una
-// timeline scrubbata la durata è SCROLL, non tempo — a 0.08 la foglia si
-// completava in ~450 px di pagina (più di un ramo intero, che è molto più
-// lungo), e sembrava trascinarsi dietro la linea. A 0.035 costa ~200 px:
-// arriva quasi di scatto, come una gemma che si apre.
-const DURATA_FOGLIA = 0.035
+// Un ramo che porta una foglia (o che ha un figlio che la porta) va molto più
+// svelto: a 0.05 anche un gambo di 40 px costa ~300 px di scroll, e la foglia
+// si apriva quando era già in cima allo schermo, o fuori.
+const DURATA_RAMO_FOGLIA = 0.012
+// La foglia non è scrubbata: quando il gambo arriva si apre da sola, in secondi,
+// così si vede sempre aprirsi intera a qualunque velocità si scorra.
+const APERTURA_FOGLIA = 0.9
+// Tornando indietro invece segue il tralcio: si richiude in questo tratto di
+// timeline, finito PRIMA che il gambo cominci a ritirarsi. A tempo resterebbe
+// sospesa nel vuoto, col gambo già sparito.
+const CHIUSURA_FOGLIA = 0.04
 
 // Quota di disegno su cui la linea madre "emerge" (vedi il commento sulla
 // timeline): sul 3% la linea ha già percorso qualche centinaio di px, quindi
@@ -434,6 +438,7 @@ function puntiArco(innesto, tangente, { lato = 'destra', lunghezza, angolo = 32 
 // corto e senza ripensamenti. `da` dei figli è allora in ottavi dell'arco.
 function generaRamo(innesto, tangente, opzioni, ritardo = 0, livello = 0) {
   const { lato = 'destra', figli = [], ricciolo, foglia, altezzaFoglia } = opzioni
+  const durata = foglia || figli.some((f) => f.foglia) ? DURATA_RAMO_FOGLIA : DURATA_RAMO
   const punti = opzioni.punti ?? puntiArco(innesto, tangente, opzioni)
   const gambo = [{ x: innesto.x, y: innesto.y }, ...punti]
   let coda = []
@@ -447,7 +452,7 @@ function generaRamo(innesto, tangente, opzioni, ritardo = 0, livello = 0) {
   }
   const d = `M ${arrotonda(innesto.x)} ${arrotonda(innesto.y)}${splineSegmento([...gambo, ...coda], tangente, null)}`
   const paths = [
-    { d, inizio: innesto, ritardo, livello, da: innesto, a: [...gambo, ...coda].at(-1) },
+    { d, inizio: innesto, ritardo, durata, livello, da: innesto, a: [...gambo, ...coda].at(-1) },
   ]
   if (foglia) {
     const punta = gambo[gambo.length - 1]
@@ -483,7 +488,7 @@ function generaRamo(innesto, tangente, opzioni, ritardo = 0, livello = 0) {
       punto,
       tang,
       { altezzaFoglia, ...figlio },
-      ritardo + u * DURATA_RAMO,
+      ritardo + u * durata,
       livello + 1
     )
     // La frazione di comparsa si misura sempre sulla linea madre, e i figli
@@ -517,45 +522,34 @@ function nodoAvvolgimento({ x, y, w, h }) {
   }
 }
 
-// Foglia di vite: il contorno di references/leaf-wireframe.svg, un unico
-// path chiuso disegnato a matita (nessun riempimento). Nel file sorgente vive
-// dentro <g transform="translate(0,800) scale(0.1,-0.1)">: FOGLIA_D è la `d`
-// così com'è (coordinate native ~0-8000), FOGLIA_TRASFORMA_BASE è la stessa
-// trasformazione, da applicare sempre prima di qualunque posizionamento.
-// FOGLIA_PICCIOLO e FOGLIA_PUNTA sono il picciolo (l'incavo in alto dove la
-// foglia si stacca dal tralcio) e la punta opposta, misurati con un campione
-// fitto di getPointAtLength DOPO FOGLIA_TRASFORMA_BASE: definiscono l'asse
-// naturale dell'opera (quasi verticale, picciolo in alto) che serve da
-// riferimento per la rotazione. FOGLIA_ALTEZZA è l'altezza del bounding box
-// nello stesso spazio, usata per convertire un'altezza in px in una scala.
+// Foglia di vite, piena e senza nervature (provate e scartate). È la sagoma di
+// references/leaf-wireframe.svg ricalcata con meno punti: stessi lobi e stesse
+// punte, senza il tremolio che a ~50 px sporcava il bordo, e con l'incavo
+// aperto a V. Nell'originale era un canale stretto e storto, col picciolo
+// agganciato nell'angolo: il gambo tagliava il lobo.
+// Origine = picciolo, in fondo all'incavo; asse = +y, verso la punta. Il
+// riempimento è pieno sul picciolo, dove arriva il gambo, e si alleggerisce appena verso il bordo.
 const FOGLIA_D =
-  'M6065 7300 c-27 -4 -93 -19 -145 -33 -168 -46 -216 -50 -590 -52 -407 -2 -448 -8 -643 -99 -174 -81 -384 -245 -475 -371 -20 -27 -55 -72 -77 -100 -128 -159 -143 -312 -62 -615 25 -97 53 -222 61 -278 8 -57 22 -114 31 -129 27 -41 23 -116 -9 -158 -14 -19 -29 -49 -33 -67 -24 -126 -204 -185 -303 -101 -71 61 -137 51 -179 -27 -77 -145 -264 -113 -264 46 0 83 30 115 138 146 66 18 80 45 57 102 -36 87 -24 207 41 409 60 187 64 217 47 342 -19 133 -130 288 -259 362 -105 61 -171 112 -262 202 -327 328 -504 398 -759 300 -134 -51 -202 -101 -254 -188 -35 -57 -99 -109 -241 -193 -81 -48 -194 -67 -450 -74 -357 -9 -385 -50 -184 -272 84 -92 87 -192 9 -354 -31 -65 -42 -75 -254 -252 -376 -313 -471 -453 -483 -711 -9 -197 5 -210 257 -218 286 -10 436 -70 528 -215 73 -113 65 -193 -43 -412 -107 -216 -130 -315 -106 -470 22 -141 122 -384 214 -513 24 -34 58 -89 77 -122 18 -33 59 -95 91 -138 33 -44 59 -83 59 -88 0 -6 32 -68 71 -140 96 -175 116 -182 204 -66 28 36 69 79 91 95 23 17 68 63 102 104 177 218 411 256 437 71 11 -86 -69 -295 -150 -393 -101 -121 -89 -272 25 -305 14 -4 45 -20 70 -35 25 -16 57 -31 71 -35 14 -3 66 -39 116 -80 100 -82 111 -101 193 -310 119 -305 187 -434 272 -517 21 -21 38 -44 38 -52 0 -8 18 -36 40 -61 22 -26 47 -61 54 -79 17 -40 395 -422 431 -436 53 -20 104 21 160 129 19 38 441 461 500 501 23 16 73 59 111 97 38 37 87 81 109 98 22 16 65 54 95 85 31 30 101 96 157 147 55 51 118 118 139 150 21 32 54 77 73 99 173 199 207 409 113 689 -49 146 -32 270 43 319 150 98 609 21 855 -143 30 -21 75 -49 100 -63 25 -14 60 -44 78 -67 182 -227 288 -30 382 708 10 75 49 178 153 402 103 221 104 321 6 517 -42 84 -60 108 -95 133 -24 16 -48 38 -54 49 -6 10 -48 62 -94 114 -168 192 -121 272 245 412 52 19 148 46 213 60 134 27 143 32 152 81 21 110 155 143 238 58 117 -120 180 20 75 166 -11 15 -26 45 -33 66 -19 55 -69 148 -113 214 -21 31 -60 89 -87 129 -62 91 -262 300 -337 350 -31 21 -63 50 -73 64 -9 14 -36 38 -59 53 -147 92 -218 214 -267 461 -67 329 -192 527 -325 511 -5 -1 -32 -5 -60 -9z'
-const FOGLIA_TRASFORMA_BASE = 'translate(0,800) scale(0.1,-0.1)'
-// il modulo del fattore di scala già incluso in FOGLIA_TRASFORMA_BASE: il path
-// lo attraversa OLTRE allo scale(f.scala) di piazzamento, quindi la larghezza
-// del tratto va compensata per il prodotto dei due, non solo per f.scala
-const FOGLIA_SCALA_BASE = 0.1
-const FOGLIA_PICCIOLO = { x: 350.2, y: 282.3 }
-const FOGLIA_PUNTA = { x: 369.4, y: 728.5 }
-const FOGLIA_ALTEZZA = 659.5
-const FOGLIA_ASSE = Math.atan2(FOGLIA_PUNTA.y - FOGLIA_PICCIOLO.y, FOGLIA_PUNTA.x - FOGLIA_PICCIOLO.x)
+  'M0 0C4 -19 7 -37 12 -56C17 -77 23 -103 32 -123C41 -142 50 -162 64 -176C78 -189 98 -199 116 -204C134 -209 153 -207 171 -209C190 -212 209 -216 228 -219C235 -209 244 -201 250 -190C256 -178 257 -160 264 -148C270 -137 278 -128 288 -118C299 -106 317 -96 328 -83C338 -71 348 -57 354 -45C359 -35 359 -26 362 -16C347 -13 331 -12 316 -8C302 -4 286 -1 276 6C268 11 258 18 257 26C256 34 265 45 271 54C277 64 290 71 294 82C298 94 295 108 292 122C289 137 280 152 276 167C272 181 272 194 268 207C264 220 256 232 250 245C239 237 228 227 216 221C204 215 189 210 176 208C164 206 149 202 141 206C134 209 130 216 128 224C125 234 134 249 133 262C131 277 125 293 116 308C105 326 83 346 66 362C51 377 35 388 21 402C8 415 -3 429 -15 442C-28 429 -42 417 -54 404C-65 391 -76 378 -84 364C-92 351 -97 335 -104 322C-110 311 -114 300 -122 292C-131 284 -144 281 -155 275C-150 263 -144 251 -141 240C-138 230 -132 217 -135 210C-137 205 -144 199 -150 199C-158 199 -169 211 -178 218C-188 226 -197 236 -206 245C-217 229 -229 213 -238 196C-247 180 -257 163 -262 147C-266 133 -268 120 -266 107C-264 93 -251 77 -250 64C-249 54 -251 45 -256 38C-262 30 -275 25 -286 21C-299 17 -317 18 -332 16C-330 5 -331 -6 -327 -16C-323 -27 -318 -37 -310 -47C-301 -58 -286 -68 -276 -78C-267 -87 -257 -96 -254 -106C-251 -115 -251 -125 -254 -133C-257 -142 -265 -149 -271 -157C-249 -160 -224 -160 -206 -167C-192 -172 -182 -183 -170 -190C-158 -197 -145 -209 -132 -210C-118 -211 -102 -203 -89 -195C-76 -187 -64 -176 -54 -164C-43 -151 -35 -133 -28 -116C-20 -97 -15 -76 -10 -56C-6 -37 -3 -19 0 0Z'
+const FOGLIA_ALTEZZA = 660 // nelle unità di FOGLIA_D
 
 // Da un punto d'innesto e una tangente produce il piazzamento di UNA foglia:
 // si aggancia col picciolo esattamente sul punto (mai un offset — è lì che si
-// stacca dal ramoscello) e ruota finché il proprio asse naturale
-// (picciolo→punta) non è allineato alla tangente data: la foglia prosegue il
-// moto del ramoscello. `rotazione` aggiunge un piccolo scarto (varietà
+// stacca dal ramoscello) e ruota finché il proprio asse (+y) non è allineato
+// alla tangente data: la foglia prosegue il moto del ramoscello. `specchio`
+// ribalta la sagoma, perché le foglie non sembrino un timbro. `rotazione` aggiunge un piccolo scarto (varietà
 // organica), `scala` moltiplica `altezza` (px) foglia per foglia.
 function generaFoglia(punto, tangente, opzioni) {
-  const { rotazione, scala, altezza } = opzioni
+  const { rotazione, scala, altezza, specchio = false } = opzioni
   const angoloVoluto = Math.atan2(tangente.y, tangente.x) + (rotazione * Math.PI) / 180
-  const rotazioneGradi = ((angoloVoluto - FOGLIA_ASSE) * 180) / Math.PI
+  const rotazioneGradi = (angoloVoluto * 180) / Math.PI - 90
   return {
     x: punto.x,
     y: punto.y,
+    specchio,
     rotazione: arrotonda(rotazioneGradi),
-    // la scala è tipicamente ~0.04-0.1: arrotonda (1 decimale) la schiaccerebbe
-    // sempre sullo stesso 0.1, cancellando la variazione voluta tra le foglie
+    // tre decimali: arrotonda (uno solo) cancellerebbe la variazione voluta
+    // tra le foglie
     scala: Math.round(((altezza * scala) / FOGLIA_ALTEZZA) * 1000) / 1000,
   }
 }
@@ -565,7 +559,7 @@ function generaFoglia(punto, tangente, opzioni) {
 // profilo 1−(1−t)²) ma corto e senza ricciolo finale — la foglia stessa ne è
 // la conclusione, agganciata tangente alla PUNTA del ramoscello.
 function generaRamoscello(nodo, tangenteLinea, opzioni) {
-  const { lato, lunghezza, scala, rotazione, altezza } = opzioni
+  const { lato, lunghezza, scala, rotazione, altezza, specchio } = opzioni
   const L = lunghezza * scala
   const senso = lato === 'destra' ? 1 : -1
   const M = Math.max(3, Math.round(L / 12))
@@ -574,7 +568,7 @@ function generaRamoscello(nodo, tangenteLinea, opzioni) {
   const tangentePunta = normalizza(punta.x - gambo[M - 1].x, punta.y - gambo[M - 1].y)
   return {
     stelo: spline(gambo),
-    foglia: generaFoglia(punta, tangentePunta, { scala, rotazione, altezza }),
+    foglia: generaFoglia(punta, tangentePunta, { scala, rotazione, altezza, specchio }),
   }
 }
 
@@ -626,15 +620,15 @@ function generaViticcio(nodi, { ramo: opzioniRamo = {}, foglia: opzioniFoglia = 
       }).map((r) => ({ ...r, sopra: ramo.sopra }))
       rami.push(...paths)
       for (const r of paths) {
-        if (r.foglia) foglie.push({ ...r.foglia, innesto: r.inizio, ritardo: r.ritardo })
+        if (r.foglia) foglie.push({ ...r.foglia, innesto: r.inizio, ritardo: r.ritardo + r.durata })
       }
     }
     if (nodo.foglia) {
       const { stelo, foglia } = generaRamoscello(nodo, tangente, { ...opzioniFoglia, ...nodo.foglia })
-      rami.push({ d: stelo, inizio: nodo })
+      rami.push({ d: stelo, inizio: nodo, durata: DURATA_RAMO_FOGLIA })
       // la foglia sta in punta al ramoscello: compare quando il ramoscello
       // l'ha raggiunta, non quando la linea madre passa sull'innesto
-      foglie.push({ ...foglia, innesto: nodo })
+      foglie.push({ ...foglia, innesto: nodo, ritardo: DURATA_RAMO_FOGLIA })
     }
     if (nodo.asola) {
       const direzione = nodo.asola.direzione ?? marcia(i)
@@ -669,10 +663,11 @@ function generaViticcio(nodi, { ramo: opzioniRamo = {}, foglia: opzioniFoglia = 
       // estremi della sfumatura; assenti dove in punta c'è una foglia
       sfuma: r.a && !r.foglia ? { da: r.da, a: r.a } : null,
       progresso: frazione(r.inizio) + (r.ritardo || 0),
+      durata: r.durata,
     })),
-    leaves: foglie.map(({ innesto, ritardo = 0, ...f }) => ({
+    leaves: foglie.map(({ innesto, ritardo, ...f }) => ({
       ...f,
-      progresso: frazione(innesto) + ritardo + DURATA_RAMO,
+      progresso: frazione(innesto) + ritardo,
     })),
   }
 }
@@ -737,8 +732,7 @@ const CONFIGURAZIONI = [
     corsa: CORSA_PREDEFINITA,
     spessoreLinea: 3,
     spessoreRamo: 2,
-    spessoreFoglia: 1.4,
-    foglia: { altezza: 46, lunghezza: 40 },
+    foglia: { altezza: 68, lunghezza: 40 },
     // Il viticcio accompagna la pagina, non la decora: la linea passa dietro
     // foto e bottiglia e lascia, alternando i lati, rami corti a un solo arco.
     // I riccioli stanno solo al ramo della bottiglia, le foglie sono poche e
@@ -792,7 +786,9 @@ const CONFIGURAZIONI = [
         }),
         // ampia ansa a sinistra tra Azienda e Chi Siamo
         p('#chi-siamo', 0.3, -0.01, {
-          foglia: { lato: 'destra', scala: 1, rotazione: 8 },
+          // tiene la foglia staccata dal bordo della sezione, più vicino a 1024 px
+          dy: ampio ? -10 : -22,
+          foglia: { lato: 'destra', scala: 1, rotazione: 22, lunghezza: 66 },
           ramo: { lato: 'sinistra', lunghezza: 115, angolo: 30 },
         }),
         p('#chi-siamo', 0.18, 0.048, {
@@ -806,7 +802,7 @@ const CONFIGURAZIONI = [
             angolo: ampio ? 14 : 18,
             figli: ampio
               ? [
-                  { da: 3, lato: 'sinistra', lunghezza: 130, angolo: 24 },
+                  { da: 3, lato: 'sinistra', lunghezza: 130, angolo: 24, foglia: { scala: 0.9, rotazione: -12 } },
                   { da: 5, lato: 'destra', lunghezza: 70, angolo: 28 },
                 ]
               : [],
@@ -832,7 +828,9 @@ const CONFIGURAZIONI = [
                 lato: 'sinistra',
                 lunghezza: 150,
                 angolo: 26,
-                figli: [{ da: 3, lato: 'destra', lunghezza: 110, angolo: 30 }],
+                figli: [
+                  { da: 3, lato: 'destra', lunghezza: 160, angolo: 30, foglia: { specchio: true, scala: 1, rotazione: 8 } },
+                ],
               }
             : undefined,
         }),
@@ -858,7 +856,7 @@ const CONFIGURAZIONI = [
             lato: 'destra',
             lunghezza: 170,
             angolo: 42,
-            foglia: { scala: 0.95, rotazione: 10 },
+            foglia: { specchio: true, scala: 0.95, rotazione: 10 },
             figli: [{ da: 4, lato: 'sinistra', lunghezza: 75, angolo: 28 }],
           },
         }),
@@ -882,8 +880,10 @@ const CONFIGURAZIONI = [
           ramo: [
             {
               lato: 'destra',
-              lunghezza: 180,
+              // più corto a 1024 px: la foglia toccherebbe la fascia sotto
+              lunghezza: ampio ? 180 : 130,
               angolo: 48,
+              foglia: { scala: 1.05, rotazione: -8 },
               figli: [{ da: 3, lato: 'sinistra', lunghezza: 65, angolo: 24 }],
             },
             { sopra: 'chiaro', lato: 'sinistra', lunghezza: 120, angolo: 58 },
@@ -908,6 +908,7 @@ const CONFIGURAZIONI = [
             lato: 'destra',
             lunghezza: 220,
             angolo: 34,
+            foglia: { specchio: true, scala: 0.9, rotazione: -14 },
             figli: [{ da: 3, lato: 'sinistra', lunghezza: 95, angolo: 28 }],
           },
         }),
@@ -947,8 +948,11 @@ const CONFIGURAZIONI = [
           },
         }),
         // planata finale sulla prima goccia del logo di Coming soon
-        p('#coming-soon svg', 1.04, -2.41, { foglia: { lato: 'destra', scala: 1, rotazione: 20 } }),
+        p('#coming-soon svg', 1.04, -2.41),
+        // foglia e ramo dallo stesso nodo, già sul fondo chiaro: un nodo più
+        // su la foglia stava a cavallo del bordo con San Florian
         p('#coming-soon svg', 0.47, -1.7, {
+          foglia: { lato: 'destra', scala: 1, rotazione: 14 },
           ramo: { lato: 'sinistra', lunghezza: 95, angolo: 40 },
         }),
         p('#coming-soon svg', 0.5, -0.1),
@@ -970,8 +974,7 @@ const CONFIGURAZIONI = [
     corsa: { inizio: 'top 75%', fine: 'bottom 25%' },
     spessoreLinea: 2.25,
     spessoreRamo: 1.5,
-    spessoreFoglia: 1.1,
-    foglia: { altezza: 30, lunghezza: 28 },
+    foglia: { altezza: 45, lunghezza: 28 },
     // A colonna singola il viticcio è una GUIDA: scende senza mai uscire
     // dall'inquadratura e accompagna lo scroll. Passa dietro tutte le
     // foto, la fascia e la bottiglia: UN ingresso dal bordo alto e UNA
@@ -1011,6 +1014,7 @@ const CONFIGURAZIONI = [
             lato: 'destra',
             lunghezza: 80,
             angolo: 44,
+            foglia: { specchio: true, scala: 0.95, rotazione: 8 },
             figli: [{ da: 4, lato: 'sinistra', lunghezza: 34, angolo: 28 }],
           },
         }),
@@ -1069,6 +1073,7 @@ const CONFIGURAZIONI = [
             lato: 'destra',
             lunghezza: 84,
             angolo: 30,
+            foglia: { scala: 0.9, rotazione: 12 },
             figli: [{ da: 3, lato: 'sinistra', lunghezza: 34, angolo: 24 }],
           },
         }),
@@ -1109,9 +1114,11 @@ const CONFIGURAZIONI = [
         p('.sf-bottle', 0, 0.575, {
           ramo: {
             lato: 'destra',
-            lunghezza: 105,
-            angolo: 42,
-            figli: [{ da: 4, lato: 'sinistra', lunghezza: 42, angolo: 26 }],
+            // corto: la foglia in punta deve restare nello schermo a 360 px
+            lunghezza: 64,
+            angolo: 50,
+            foglia: { specchio: true, scala: 0.9, rotazione: -8 },
+            figli: [{ da: 3, lato: 'sinistra', lunghezza: 34, angolo: 30 }],
           },
         }),
         p('.sf-bottle', -0.34, 0.836),
@@ -1125,7 +1132,7 @@ const CONFIGURAZIONI = [
           },
         }),
         // planata finale sulla prima goccia del logo di Coming soon
-        p('#coming-soon svg', 0.19, -1.37, { foglia: { lato: 'destra', scala: 0.85, rotazione: 12 } }),
+        p('#coming-soon svg', 0.19, -1.37, { dy: 10, foglia: { specchio: true, lato: 'destra', scala: 0.85, rotazione: 12 } }),
         p('#coming-soon svg', 0.5, -0.05),
       ]
     },
@@ -1224,6 +1231,7 @@ function Rami({ rami, config, serie }) {
           className={`viticcio-ramo${ramo.sopra ? ' viticcio-sopra' : ''}`}
           d={ramo.d}
           data-progresso={ramo.progresso}
+          data-durata={ramo.durata}
           stroke={ramo.sfuma ? `url(#viticcio-${serie}-${i})` : 'currentColor'}
           strokeWidth={config.spessoreRamo * (ramo.livello ? SOTTILE_FIGLI : 1)}
           strokeLinecap="round"
@@ -1373,7 +1381,35 @@ export default function Viticcio() {
           t.el.style.strokeDashoffset = offset
         })
       }
-      const timeline = gsap.timeline({ paused: true, onUpdate: disegna })
+      const foglie = []
+      let prima = 0
+      const timeline = gsap.timeline({
+        paused: true,
+        onUpdate: () => {
+          disegna()
+          const ora = timeline.time()
+          const indietro = ora < prima
+          foglie.forEach((f) => {
+            if (ora < f.da) {
+              if (f.apertura.progress() > 0) f.apertura.pause(0)
+              f.chiude = null
+            } else if (!indietro) {
+              f.chiude = null
+              if (f.apertura.paused() && f.apertura.progress() < 1) f.apertura.play()
+            } else {
+              // si parte da dov'era la foglia e da dove si è invertita la
+              // marcia, o chi torna indietro appena aperta la vedrebbe scattare
+              if (!f.chiude && ora < f.da + CHIUSURA_FOGLIA) {
+                f.chiude = { da: Math.min(prima, f.da + CHIUSURA_FOGLIA), quota: f.apertura.progress() }
+              }
+              if (f.chiude) {
+                f.apertura.pause().progress((f.chiude.quota * (ora - f.da)) / (f.chiude.da - f.da))
+              }
+            }
+          })
+          prima = ora
+        },
+      })
       timeline.to(punta, { px: lunghezza, ease: 'none', duration: 1 }, 0)
       // La partenza della linea è l'unico capo LIBERO del disegno (i rami
       // nascono sulla linea, le foglie sui rami): appena lo scrub parte, i
@@ -1393,19 +1429,19 @@ export default function Viticcio() {
         nascondiTratto(ramo, l)
         timeline.to(
           ramo,
-          { strokeDashoffset: 0, ease: 'none', duration: DURATA_RAMO },
+          { strokeDashoffset: 0, ease: 'none', duration: Number(ramo.dataset.durata) },
           Number(ramo.dataset.progresso)
         )
       })
+      // Le foglie crescono dal picciolo (l'origine della sagoma) quando la
+      // timeline passa sul loro istante; tornando indietro si richiudono con lei.
       svg.querySelectorAll('.viticcio-foglia').forEach((foglia) => {
-        const contorno = foglia.querySelector('path')
-        const l = contorno.getTotalLength()
-        nascondiTratto(contorno, l)
-        timeline.to(
-          contorno,
-          { strokeDashoffset: 0, ease: 'none', duration: DURATA_FOGLIA },
-          Number(foglia.dataset.progresso)
+        const apertura = gsap.fromTo(
+          foglia.querySelector('path'),
+          { scale: 0, rotation: -25, opacity: 0, svgOrigin: '0 0' },
+          { scale: 1, rotation: 0, opacity: 1, duration: APERTURA_FOGLIA, ease: 'power3.out', paused: true }
         )
+        foglie.push({ apertura, da: Number(foglia.dataset.progresso), chiude: null })
       })
       // Lo scroll non muove la timeline direttamente ma attraverso `anticipa`:
       // i tempi di rami e foglie restano frazioni della linea madre, e qui si
@@ -1449,6 +1485,12 @@ export default function Viticcio() {
           preserveAspectRatio="none"
           fill="none"
         >
+          <defs>
+            <radialGradient id="viticcio-foglia" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="430">
+              <stop offset="0.25" stopColor="currentColor" />
+              <stop offset="1" stopColor="currentColor" stopOpacity="0.55" />
+            </radialGradient>
+          </defs>
           {/* opacità sul gruppo, non sui singoli tratti: gli innesti dei rami
               si sovrappongono alla linea madre e resterebbero visibili */}
           <g ref={gruppo} opacity={OPACITA}>
@@ -1468,17 +1510,9 @@ export default function Viticcio() {
                 key={i}
                 className="viticcio-foglia"
                 data-progresso={f.progresso}
-                transform={`translate(${f.x} ${f.y}) rotate(${f.rotazione}) scale(${f.scala}) translate(${-FOGLIA_PICCIOLO.x} ${-FOGLIA_PICCIOLO.y})`}
+                transform={`translate(${f.x} ${f.y}) rotate(${f.rotazione}) scale(${f.specchio ? -f.scala : f.scala} ${f.scala})`}
               >
-                <g transform={FOGLIA_TRASFORMA_BASE}>
-                  <path
-                    d={FOGLIA_D}
-                    stroke="currentColor"
-                    strokeWidth={stato.config.spessoreFoglia / (f.scala * FOGLIA_SCALA_BASE)}
-                    strokeLinejoin="round"
-                    strokeLinecap="round"
-                  />
-                </g>
+                <path d={FOGLIA_D} fill="url(#viticcio-foglia)" />
               </g>
             ))}
           </g>
