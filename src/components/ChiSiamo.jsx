@@ -38,23 +38,27 @@ export default function ChiSiamo() {
 
         <div className="mx-auto mt-14 grid max-w-4xl grid-cols-1 gap-14 lg:grid-cols-2 lg:gap-16">
           {chiSiamo.people.map((person) => (
-            <figure key={person.name} className="mx-auto w-full max-w-sm overflow-hidden">
+            <figure key={person.name} className="mx-auto w-full max-w-sm">
               {/* .ritratto ancora il viticcio alla sola foto (la figure comprende la
                   bio); z-10 da md: il viticcio le passa dietro;
                   su telefono le scorre davanti, sul bordo */}
               <div className="ritratto relative md:z-10 aspect-[3/4] w-full">
-                <img
-                  data-reveal-img
-                  src={person.image.src}
-                  alt={person.image.alt}
-                  loading="lazy"
-                  decoding="async"
-                  width="1200"
-                  height="1600"
-                  className="h-full w-full object-cover"
-                />
+                <div data-ombra-foto aria-hidden className="ombra-foto ombra-foto-scura" />
+                <div className="relative h-full w-full overflow-hidden">
+                  <img
+                    data-reveal-img
+                    src={person.image.src}
+                    alt={person.image.alt}
+                    loading="lazy"
+                    decoding="async"
+                    width="1200"
+                    height="1600"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
               </div>
-              <figcaption data-reveal className="mt-6">
+              {/* sullo stesso livello della foto: resta davanti alla sua ombra */}
+              <figcaption data-reveal className="relative mt-6 md:z-10">
                 <h3 className="font-display text-2xl text-offwhite">{person.name}</h3>
                 <p className="eyebrow mt-2 text-tortora">{person.role}</p>
                 {/* La bio è opzionale: oggi non c'è (vedi content.js) e la

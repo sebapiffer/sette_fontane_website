@@ -421,6 +421,21 @@ export default function useReveal() {
               end: 'clamp(top 45%)',
             },
           }))
+          // L'ombra della foto (se c'è) scende con la tendina: ferma lì da
+          // subito disegnerebbe un riquadro vuoto prima dell'immagine.
+          const ombra = img.closest('figure')?.querySelector('[data-ombra-foto]')
+          if (ombra) {
+            aggancia(ombra, gsap.fromTo(ombra, { scaleY: 0 }, {
+              scaleY: 1,
+              transformOrigin: 'center top',
+              ease: 'power2.out',
+              scrollTrigger: {
+                ...traccia(img),
+                start: 'clamp(top 95%)',
+                end: 'clamp(top 45%)',
+              },
+            }))
+          }
         })
 
         // Se il componente si smonta prima di `sf:ready` (cambio rotta a

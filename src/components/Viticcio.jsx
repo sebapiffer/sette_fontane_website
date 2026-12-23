@@ -737,9 +737,9 @@ const CONFIGURAZIONI = [
             {
               sopra: 'chiaro',
               lato: 'destra',
-              lunghezza: 290,
+              lunghezza: 135,
               angolo: 26,
-              figli: [{ da: 4, lato: 'sinistra', lunghezza: 130, angolo: 26 }],
+              figli: [{ da: 4, lato: 'sinistra', lunghezza: 55, angolo: 26 }],
             },
           ],
         }),
@@ -747,7 +747,7 @@ const CONFIGURAZIONI = [
         // sporge a destra della foto restando nella pagina
         p(lungoMaso, 0.45, 0.43),
         p(lungoMaso, 0.45, 0.51, {
-          ramo: { sopra: 'chiaro', lato: 'sinistra', lunghezza: 190, angolo: 24 },
+          ramo: { sopra: 'chiaro', lato: 'sinistra', lunghezza: 100, angolo: 24 },
         }),
         p('#azienda figure', -0.083, 0.637),
         p('#azienda figure', -0.102, 0.948, {
@@ -785,7 +785,7 @@ const CONFIGURAZIONI = [
         p('#chi-siamo', 0.236, 0.219, {
           ramo:
             0.236 * area.w > davide.x && 0.236 * area.w < davide.x + davide.w * 0.18
-              ? { sopra: 'chiaro', lato: 'destra', lunghezza: 150, angolo: 56 }
+              ? { sopra: 'chiaro', lato: 'destra', lunghezza: 85, angolo: 56 }
               : undefined,
         }),
         // passa dietro la testata dei due ritratti e riemerge a destra di Andrea
@@ -804,7 +804,7 @@ const CONFIGURAZIONI = [
         p(margineDx, ampio ? 52 / margineDx.w : 0.45, 0.56, {
           ramo: [
             ...(ampio ? [{ lato: 'sinistra', lunghezza: 95, angolo: 30 }] : []),
-            { sopra: 'chiaro', lato: 'destra', lunghezza: 160, angolo: 30 },
+            { sopra: 'chiaro', lato: 'destra', lunghezza: 95, angolo: 30 },
           ],
         }),
         // rientra dietro Andrea ed esce nel canale: mai fra foto e didascalia
@@ -834,9 +834,9 @@ const CONFIGURAZIONI = [
           ramo: {
             sopra: 'scuro',
             lato: 'destra',
-            lunghezza: 270,
+            lunghezza: 135,
             angolo: 20,
-            figli: [{ da: 4, lato: 'sinistra', lunghezza: 120, angolo: 26 }],
+            figli: [{ da: 4, lato: 'sinistra', lunghezza: 55, angolo: 26 }],
           },
         }),
         p('#territorio figure', 0.305, 0.138),
@@ -854,7 +854,7 @@ const CONFIGURAZIONI = [
               angolo: 48,
               figli: [{ da: 3, lato: 'sinistra', lunghezza: 65, angolo: 24 }],
             },
-            { sopra: 'chiaro', lato: 'sinistra', lunghezza: 220, angolo: 58 },
+            { sopra: 'chiaro', lato: 'sinistra', lunghezza: 120, angolo: 58 },
           ],
         }),
         // riemerge da sotto il panorama
@@ -999,11 +999,11 @@ const CONFIGURAZIONI = [
             {
               sopra: 'chiaro',
               lato: 'destra',
-              lunghezza: 235,
+              lunghezza: 115,
               angolo: 13,
-              figli: [{ da: 4, lato: 'sinistra', lunghezza: 95, angolo: 24 }],
+              figli: [{ da: 4, lato: 'sinistra', lunghezza: 45, angolo: 24 }],
             },
-            { sopra: 'chiaro', lato: 'sinistra', lunghezza: 120, angolo: 18 },
+            { sopra: 'chiaro', lato: 'sinistra', lunghezza: 70, angolo: 18 },
           ],
         }),
         p(maso, 0.58, 0.5),
@@ -1049,11 +1049,11 @@ const CONFIGURAZIONI = [
             {
               sopra: 'scuro',
               lato: 'destra',
-              lunghezza: 215,
+              lunghezza: 110,
               angolo: 18,
-              figli: [{ da: 4, lato: 'sinistra', lunghezza: 90, angolo: 24 }],
+              figli: [{ da: 4, lato: 'sinistra', lunghezza: 42, angolo: 24 }],
             },
-            { sopra: 'scuro', lato: 'sinistra', lunghezza: 90, angolo: 20 },
+            { sopra: 'scuro', lato: 'sinistra', lunghezza: 60, angolo: 20 },
           ],
         }),
         p(panorama, 0.5, 0.55),

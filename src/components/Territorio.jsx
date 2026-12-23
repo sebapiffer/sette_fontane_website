@@ -26,6 +26,14 @@ export default function Territorio() {
             scrollTrigger: { trigger: ref.current, start: 'top 85%' },
           }
         )
+        // l'ombra segue la foto che si scopre
+        gsap.from('.ombra-foto', {
+          scaleX: 0,
+          transformOrigin: 'left center',
+          duration: 1.6,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: ref.current, start: 'top 85%' },
+        })
         // Il titolo (h2) è escluso qui: è uno SplitHeading, animato parola
         // per parola dal tween subito sotto invece che in blocco con gli
         // altri figli.
@@ -86,8 +94,9 @@ export default function Territorio() {
           </div>
         </div>
         {/* z-10: il viticcio decorativo passa dietro il panorama */}
-        <figure className="relative z-10 mx-auto w-full max-w-md overflow-hidden md:max-w-none">
-          <div className="aspect-[4/5] w-full">
+        <figure className="relative z-10 mx-auto w-full max-w-md md:max-w-none">
+          <div data-ombra-foto aria-hidden className="ombra-foto" />
+          <div className="relative aspect-[4/5] w-full overflow-hidden">
             <img
               src={territorio.image.src}
               alt={territorio.image.alt}

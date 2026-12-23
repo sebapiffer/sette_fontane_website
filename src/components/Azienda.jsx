@@ -53,8 +53,9 @@ export default function Azienda() {
           </div>
         </div>
         {/* z-10: il viticcio decorativo passa dietro la foto */}
-        <figure className="relative z-10 mx-auto w-full max-w-md overflow-hidden md:max-w-none">
-          <div className="aspect-[4/5] w-full">
+        <figure className="relative z-10 mx-auto w-full max-w-md md:max-w-none">
+          <div data-ombra-foto aria-hidden className="ombra-foto" />
+          <div className="relative aspect-[4/5] w-full overflow-hidden">
             <img
               data-reveal-img
               src={azienda.image.src}

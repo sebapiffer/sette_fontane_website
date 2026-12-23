@@ -101,6 +101,21 @@
   .eyebrow {
     @apply font-sans text-[0.7rem] font-medium uppercase tracking-[0.35em] md:text-[0.78rem];
   }
+  /* L'ombra che stacca le foto dalla pagina. È un elemento a sé, sotto la
+     foto, perché deve scoprirsi con lei (useReveal, Territorio) e perché il
+     contenitore della foto taglia quello che sborda. Sul fondo antracite serve
+     un nero pieno, o non si vede. */
+  .ombra-foto {
+    @apply pointer-events-none absolute inset-0;
+    box-shadow:
+      0 4px 12px -2px rgb(29 29 27 / 0.22),
+      0 22px 44px -10px rgb(29 29 27 / 0.42);
+  }
+  .ombra-foto-scura {
+    box-shadow:
+      0 4px 14px rgb(0 0 0 / 0.45),
+      0 22px 48px -4px rgb(0 0 0 / 0.75);
+  }
   .btn {
     @apply relative isolate inline-flex min-h-11 items-center gap-3 overflow-hidden rounded-full border px-8 py-3
       font-sans text-[0.72rem] font-medium uppercase tracking-[0.25em];
