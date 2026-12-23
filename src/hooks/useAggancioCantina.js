@@ -5,8 +5,9 @@ import { registraZona } from '../lib/sosta.js'
 import { sanFlorian, vini } from '../data/content.js'
 
 // Px di scroll, prima dell'aggancio, in cui il titolo si stringe fino alla
-// misura della testata.
-const AVVICINAMENTO = 180
+// misura della testata. 70 è dove il titolo sfiora la testata: prima si
+// stringerebbe a mezz'aria, dopo passerebbe sul logo ancora in scena.
+const AVVICINAMENTO = 70
 // Curve nello scroll, non nel tempo: più dolci di quelle di lib/moto.js. inOut
 // per ciò che cambia misura, out per ciò
 // che se ne va.
