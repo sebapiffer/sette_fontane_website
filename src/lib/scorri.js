@@ -1,6 +1,7 @@
 import gsap from 'gsap'
 import { getLenis } from './lenis.js'
 import { riduciMovimento } from './ambiente.js'
+import { ritmoLimitato } from './ritmo.js'
 
 // Movimenti di scroll "d'autore" (le voci del menu), in un punto solo: li
 // usano sia la Navbar (click a pagina già aperta) sia ScrollToTop (arrivo su
@@ -18,6 +19,18 @@ const DURATA = 1.6
 // Distingue i movimenti nostri dalla coda della rotella (lib/sosta.js).
 const GUIDATO = { guidato: true }
 
+// Con i frame dimezzati (lib/ritmo.js) il movimento passa al browser, che lo
+// tiene fluido: durata e curva le decide lui, ed è il prezzo da pagare. Lenis si
+// ferma prima, o al frame dopo riporterebbe la pagina sulla sua strada.
+function scorriNativo(y) {
+  const lenis = getLenis()
+  if (lenis.isScrolling === 'smooth') {
+    lenis.stop()
+    lenis.start()
+  }
+  window.scrollTo({ top: y, behavior: 'smooth' })
+}
+
 export function vaiAllaSezione(hash, { immediato = false } = {}) {
   const target = document.querySelector(hash)
   if (!target) return false
@@ -28,7 +41,9 @@ export function vaiAllaSezione(hash, { immediato = false } = {}) {
   // Lenis rimisura la pagina con ritardo: dopo un cambio rotta taglierebbe la
   // destinazione sull'altezza di quella vecchia.
   lenis?.resize()
-  if (lenis) lenis.scrollTo(target, secco ? { immediate: true } : { duration: DURATA, userData: GUIDATO })
+  if (lenis && !secco && ritmoLimitato())
+    scorriNativo(target.getBoundingClientRect().top + window.scrollY)
+  else if (lenis) lenis.scrollTo(target, secco ? { immediate: true } : { duration: DURATA, userData: GUIDATO })
   else target.scrollIntoView({ behavior: secco ? 'auto' : 'smooth', block: 'start' })
 
   return true
@@ -52,6 +67,7 @@ const curvaPosa = (k) =>
 export function posaScroll(y) {
   const lenis = getLenis()
   if (!lenis) return
+  if (ritmoLimitato()) return scorriNativo(y)
   // Px al secondo della coda di Lenis: insegue la destinazione a `lerp` per
   // frame da 1/60. Va letta prima di resize(), che la azzera.
   const inMoto = lenis.isScrolling === 'smooth'
@@ -89,6 +105,7 @@ export function vaiInCima({ immediato = false } = {}) {
   const secco = immediato || riduciMovimento()
   const lenis = getLenis()
 
+  if (lenis && !secco && ritmoLimitato()) return scorriNativo(0)
   if (lenis) {
     // force: il salto secco è un cambio pagina e deve riuscire anche a scroll
     // bloccato (tasto Indietro col menu aperto).

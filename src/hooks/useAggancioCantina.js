@@ -52,33 +52,59 @@ export default function useAggancioCantina({ testata, fascia, burger, pathname }
       return
     }
 
-    // `distanza`: px all'aggancio. `fine`: px a cui la copia è uscita del tutto.
-    const misura = () => {
+    // Tutto ciò che si legge dal layout, in coordinate di pagina: lo scroll non
+    // lo cambia, quindi si rilegge solo quando cambia l'impaginazione. Leggerlo a
+    // ogni evento di scroll, dopo le scritture di GSAP, farebbe rifare il layout
+    // a ogni frame per tutta la pagina.
+    let quote
+    const leggiQuote = () => {
       const altezza = testata.current.offsetHeight
-      const centro = altezza / 2
-      // Il centro della riga nel flusso, letto dalla sezione: il rect della riga
-      // comprenderebbe lo spostamento scritto qui sotto.
-      const { top: cimaSezione, bottom: fondoSezione } = sezione.getBoundingClientRect()
-      const distanza = cimaSezione + riga.offsetTop + riga.offsetHeight / 2 - centro
-      const fondoCapitolo = capitolo.getBoundingClientRect().bottom
-      // Su uno schermo alto la pagina finisce prima che San Florian sia uscito:
-      // si anticipa l'uscita di quanto manca, o davanti ai contatti resterebbe
-      // il titolo della cantina, magari a metà della spinta.
-      const scrollMassimo = document.documentElement.scrollHeight - window.innerHeight
-      const alFondo = fondoCapitolo + window.scrollY - scrollMassimo
-      const fine = fondoCapitolo - Math.max(0, alFondo + 24)
-      return { altezza, centro, fondoSezione, distanza, fine }
-    }
-
-    const aggiorna = () => {
-      const { altezza, centro, fondoSezione, distanza, fine } = misura()
-
+      const y = window.scrollY
+      const { top, bottom } = sezione.getBoundingClientRect()
       // offsetLeft/offsetWidth ignorano i transform: la misura non risente
       // della scala che si sta applicando.
       const mezzoTitolo = riga.offsetWidth / 2 - riga.querySelector('p').offsetLeft
       const spazio =
         burger.current.getBoundingClientRect().left - riga.offsetWidth / 2 - ARIA_BURGER
-      const minima = Math.min(1, ALTEZZA_GOCCE / riga.offsetHeight, spazio / mezzoTitolo)
+      quote = {
+        altezza,
+        centro: altezza / 2,
+        // Il centro della riga nel flusso, letto dalla sezione: il rect della
+        // riga comprenderebbe lo spostamento scritto qui sotto.
+        centroRiga: top + y + riga.offsetTop + riga.offsetHeight / 2,
+        fondoSezione: bottom + y,
+        fondoCapitolo: capitolo.getBoundingClientRect().bottom + y,
+        altezzaPagina: document.documentElement.scrollHeight,
+        minima: Math.min(1, ALTEZZA_GOCCE / riga.offsetHeight, spazio / mezzoTitolo),
+      }
+    }
+
+    // `distanza`: px all'aggancio. `fine`: px a cui la copia è uscita del tutto.
+    const misura = () => {
+      const { altezza, centro } = quote
+      const y = window.scrollY
+      const distanza = quote.centroRiga - y - centro
+      const fondoSezione = quote.fondoSezione - y
+      const fondoCapitolo = quote.fondoCapitolo - y
+      // Su uno schermo alto la pagina finisce prima che San Florian sia uscito:
+      // si anticipa l'uscita di quanto manca, o davanti ai contatti resterebbe
+      // il titolo della cantina, magari a metà della spinta.
+      const scrollMassimo = quote.altezzaPagina - window.innerHeight
+      const alFondo = quote.fondoCapitolo - scrollMassimo
+      const fine = fondoCapitolo - Math.max(0, alFondo + 24)
+      return { altezza, centro, fondoSezione, distanza, fine }
+    }
+
+    let fermoA = null
+    const aggiorna = () => {
+      const { altezza, centro, fondoSezione, distanza, fine } = misura()
+      const { minima } = quote
+      // Prima e dopo il capitolo non c'è niente da muovere: lo stato di riposo si
+      // scrive una volta sola.
+      const riposo = distanza > AVVICINAMENTO ? 'prima' : fine <= 0 ? 'dopo' : null
+      if (riposo && riposo === fermoA) return
+      fermoA = riposo
+
       const avanzamento = Math.min(1, Math.max(0, 1 - distanza / AVVICINAMENTO))
       const fermo = riduciMovimento() || avanzamento === 0
       const scala = 1 - (1 - minima) * CURVA_MISURA(avanzamento)
@@ -107,7 +133,12 @@ export default function useAggancioCantina({ testata, fascia, burger, pathname }
       else setFase(fine > centro ? 'agganciata' : 'uscita')
     }
 
-    aggiorna()
+    const rimisura = () => {
+      leggiQuote()
+      fermoA = null
+      aggiorna()
+    }
+    rimisura()
     // Né a mezz'aria in arrivo né tagliato dal bordo in uscita: fermandosi lì
     // la pagina prosegue fino a scambio concluso (lib/sosta.js).
     const annullaArrivo = registraZona(() => {
@@ -121,16 +152,16 @@ export default function useAggancioCantina({ testata, fascia, burger, pathname }
     // Niente requestAnimationFrame: gli eventi scroll arrivano già una volta
     // per frame, e un giro in più farebbe saltare il passaggio di testimone.
     window.addEventListener('scroll', aggiorna, { passive: true })
-    window.addEventListener('resize', aggiorna)
+    window.addEventListener('resize', rimisura)
     // Font e immagini in arrivo spostano le sezioni senza alcuno scroll.
-    const osservatore = new ResizeObserver(aggiorna)
+    const osservatore = new ResizeObserver(rimisura)
     osservatore.observe(document.body)
     osservatore.observe(riga)
     return () => {
       annullaArrivo()
       annullaUscita()
       window.removeEventListener('scroll', aggiorna)
-      window.removeEventListener('resize', aggiorna)
+      window.removeEventListener('resize', rimisura)
       osservatore.disconnect()
       riga.style.transform = ''
       riga.style.visibility = ''

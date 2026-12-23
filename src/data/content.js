@@ -133,7 +133,7 @@ export const azienda = {
   // campo lungo), non un soggetto — sta sotto un velo di creta e serve come
   // profondità, non come informazione. Vedi SfondoSezione.
   background: {
-    src: asset('/img/sfondo-maso.webp'),
+    src: asset('/img/sfondo-maso-bn.webp'),
   },
 }
 
@@ -172,7 +172,7 @@ export const chiSiamo = {
   ],
   cta: 'Conoscici',
   background: {
-    src: asset('/img/sfondo-valle-sera.webp'),
+    src: asset('/img/sfondo-valle-sera-bn.webp'),
   },
 }
 
@@ -194,7 +194,7 @@ export const territorio = {
     alt: 'La Valle dell’Adige vista dai vigneti del maso, tra le cime della valle',
   },
   background: {
-    src: asset('/img/sfondo-valle-monti.webp'),
+    src: asset('/img/sfondo-valle-monti-bn.webp'),
   },
 }
 
@@ -216,7 +216,7 @@ export const sanFlorian = {
     'Il nostro primo vino porta il nome della chiesa che veglia sulle vigne di Giovo. Questa bottiglia racconta il nostro Trentino: la memoria di una tradizione antica e il coraggio di una nuova generazione che guarda lontano.',
   cta: 'Assapora San Florian',
   background: {
-    src: asset('/img/sfondo-vigna-valle.webp'),
+    src: asset('/img/sfondo-vigna-valle-bn.webp'),
   },
   formats: [
     {
@@ -289,7 +289,7 @@ export const scopriAziendaPage = {
   // Sfondi fotografici di sezione (segnaposto, vigne di repertorio — vedi
   // SfondoSezione): sotto un velo tarato sul testo, servono da profondità.
   background: {
-    src: asset('/img/sfondo-maso-cielo.webp'),
+    src: asset('/img/sfondo-maso-cielo-bn.webp'),
   },
   intro: [
 "Al di sopra delle Colline Avisiane, ad un’altitudine di 500 metri, si trova Maso Sette Fontane, dove la vite affonda le sue radici fin dal 1734. Il nome richiama un'antica eredità legata alle sorgenti naturali d'acqua che nutrono questo territorio d'altitudine. Dagli anni 50 la nostra famiglia risiede qui e nel 2022 il testimone è passato a noi, proseguendo un cammino che dal 2010 abbraccia i principi dell’agricoltura biologica.",
@@ -317,7 +317,7 @@ export const scopriAziendaPage = {
   blocchi: [
     {
       fondo: 'offwhite',
-      background: { src: asset('/img/sfondo-colline-foschia.webp') },
+      background: { src: asset('/img/sfondo-colline-foschia-bn.webp') },
       eyebrow: 'La filosofia',
       titolo: 'Lavorare assecondando la vigna',
       testo: [
@@ -332,7 +332,7 @@ export const scopriAziendaPage = {
     },
     {
       fondo: 'creta',
-      background: { src: asset('/img/sfondo-borgo-vigne.webp') },
+      background: { src: asset('/img/sfondo-borgo-vigne-bn.webp') },
       eyebrow: 'I valori',
       titolo: 'Perché la qualità prima della quantità',
       testo: [
@@ -359,10 +359,10 @@ export const chiSiamoPage = {
   // Sfondi fotografici di sezione (segnaposto — vedi SfondoSezione): sotto un
   // velo tarato sul testo, servono da profondità.
   background: {
-    src: asset('/img/sfondo-chiesa-colle.webp'),
+    src: asset('/img/sfondo-chiesa-colle-bn.webp'),
   },
   radiciBackground: {
-    src: asset('/img/sfondo-valle-bruma.webp'),
+    src: asset('/img/sfondo-valle-bruma-bn.webp'),
   },
   intro:
     'le persone al cuore della nostra azienda',
@@ -437,10 +437,10 @@ export const scopriTerritorioPage = {
   // Sfondi fotografici di sezione (segnaposto — vedi SfondoSezione): sotto un
   // velo tarato sul testo, servono da profondità.
   background: {
-    src: asset('/img/sfondo-cave-terrazze.webp'),
+    src: asset('/img/sfondo-cave-terrazze-bn.webp'),
   },
   newsBackground: {
-    src: asset('/img/sfondo-borgo-vigne.webp'),
+    src: asset('/img/sfondo-borgo-vigne-bn.webp'),
   },
   // Immagine d'apertura: larga ma non full-bleed, sotto il titolo. È il
   // panorama al tramonto sull'areale (sorgente `vdc_orizzontale.jpeg`, 4000×1848):
@@ -510,7 +510,7 @@ export const footer = {
   id: 'contatti',
   heading: 'Contatti',
   background: {
-    src: asset('/img/sfondo-maso-valle.webp'),
+    src: asset('/img/sfondo-maso-valle-bn.webp'),
   },
   indirizzo: 'Maso Sette Fontane — Giovo (TN), Val di Cembra',
   email: emailCantina,

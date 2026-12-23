@@ -17,9 +17,13 @@
 // sta sopra (creta, antracite, moro, offwhite), non la fotografia. Un filo di
 // sepia riporta il grigio verso il caldo della palette invece del neutro
 // freddo; il contrasto appena alzato compensa la piattezza del bianco e nero.
-const FILTRO = 'grayscale(1) sepia(0.22) contrast(1.05)'
-
-export default function SfondoSezione({ src, opacita = 0.35, filtro = FILTRO, children }) {
+//
+// Il trattamento è DENTRO i file (`-bn.webp`), non in un `filter` CSS: il
+// viticcio ci corre sopra e ridipinge queste zone mentre si scorre, e a ogni
+// giro il filtro andrebbe ricalcolato (su iPhone è lavoro della CPU). Per una
+// foto nuova: grayscale(1) sepia(0.22) contrast(1.05) sull'originale, che sta
+// in references/sfondi/.
+export default function SfondoSezione({ src, opacita = 0.35, children }) {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
       <img
@@ -27,7 +31,7 @@ export default function SfondoSezione({ src, opacita = 0.35, filtro = FILTRO, ch
         alt=""
         loading="lazy"
         decoding="async"
-        style={{ opacity: opacita, filter: filtro }}
+        style={{ opacity: opacita }}
         className="absolute inset-0 h-full w-full object-cover"
       />
       {children}

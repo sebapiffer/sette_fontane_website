@@ -33,6 +33,7 @@ export default function SanFlorian() {
   const overlayRef = useRef(null);
   const flipState = useRef(null);
   const glowTween = useRef(null);
+  const aloneInVista = useRef(false);
   const formatoTween = useRef(null);
   // Copia della bottiglia che sta uscendo, durante il cambio formato.
   const uscente = useRef(null);
@@ -50,6 +51,13 @@ export default function SanFlorian() {
   const mailtoAcquisto = `mailto:${acquisto.email}?subject=${encodeURIComponent(
     acquisto.oggetto(format),
   )}&body=${encodeURIComponent(acquisto.corpo(format))}`;
+
+  // L'alone pulsa solo quando si vede e a zoom chiuso.
+  const pulsa = () => {
+    const attivo =
+      aloneInVista.current && !document.documentElement.dataset.sfZoom;
+    glowTween.current?.paused(!attivo);
+  };
 
   // Cambio formato: la bottiglia vecchia resta in scena come copia e sfuma
   // mentre la nuova entra. Si copia il nodo perché l'<img> è una sola (il Flip e
@@ -192,10 +200,10 @@ export default function SanFlorian() {
           if (!zoomed) {
             sbloccaScroll("zoom");
             gsap.to(".sf-ombra", { opacity: 1, duration: dur && 0.25 });
-            glowTween.current?.play();
             // overlay chiuso e a bocce ferme: sblocca il Viticcio e fagli
             // ricalcolare i tracciati una volta sola, senza jankare nulla
             delete document.documentElement.dataset.sfZoom;
+            pulsa();
             window.dispatchEvent(new Event("sf:relayout"));
             // ...e solo ORA, a bottiglia atterrata e tracciati rimisurati,
             // il viticcio può riapparire al posto giusto.
@@ -298,7 +306,17 @@ export default function SanFlorian() {
           ease: "sine.inOut",
           yoyo: true,
           repeat: -1,
+          paused: true,
         });
+        // Solo con l'alone in vista: un loop infinito terrebbe occupato ogni
+        // frame della pagina, anche a sezioni di distanza.
+        const osservatore = new IntersectionObserver((voci) => {
+          // L'ultima: a thread occupato se ne accumulano più d'una.
+          aloneInVista.current = voci[voci.length - 1].isIntersecting;
+          pulsa();
+        });
+        osservatore.observe(sectionRef.current.querySelector(".sf-glow"));
+        return () => osservatore.disconnect();
       });
     },
     { scope: sectionRef },

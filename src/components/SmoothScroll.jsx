@@ -5,6 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { riduciMovimento, quandoPronto } from '../lib/ambiente.js'
 import { setLenis } from '../lib/lenis.js'
 import { avviaSosta } from '../lib/sosta.js'
+import { segnaFrame } from '../lib/ritmo.js'
 
 // Motore di scroll fluido, montato una sola volta per tutta la sessione
 // (qui in App.jsx, non per pagina): rende butterose le animazioni
@@ -29,7 +30,10 @@ export default function SmoothScroll() {
       setLenis(lenis)
 
       lenis.on('scroll', ScrollTrigger.update)
-      onTick = (time) => lenis.raf(time * 1000)
+      onTick = (time) => {
+        segnaFrame(time)
+        lenis.raf(time * 1000)
+      }
       gsap.ticker.add(onTick)
       // Lenis gestisce già il proprio ritmo: il lag-smoothing di GSAP
       // combatterebbe con lui invece di aiutarlo.

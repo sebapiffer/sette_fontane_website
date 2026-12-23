@@ -52,32 +52,38 @@ export default function Navbar() {
     const sections = Array.from(document.querySelectorAll('[data-nav-theme]'))
     // Il centro della testata, dove stanno logo e burger: più in basso i colori
     // cambierebbero con la sezione vecchia ancora dietro di loro.
-    const probe = testata.current.offsetHeight / 2
+    let probe
+    // Le sezioni in coordinate di pagina: si rileggono quando cambia
+    // l'impaginazione, non a ogni scroll (sarebbe un layout forzato per frame).
+    let fasce
     const aggiorna = () => {
+      const y = window.scrollY + probe
       setScrolled(window.scrollY > 60)
-      const active = sections.find((el) => {
-        const r = el.getBoundingClientRect()
-        return r.top <= probe && r.bottom > probe
-      })
-      if (active) setTheme(active.dataset.navTheme)
+      const active = fasce.find((f) => f.cima <= y && f.fondo > y)
+      if (active) setTheme(active.tema)
     }
-    // Gli eventi scroll possono arrivare più volte per frame: le letture dei
-    // rect si coalizzano in una sola per frame via requestAnimationFrame.
-    let inCoda = false
-    const onScroll = () => {
-      if (inCoda) return
-      inCoda = true
-      requestAnimationFrame(() => {
-        inCoda = false
-        aggiorna()
+    const misura = () => {
+      probe = testata.current.offsetHeight / 2
+      fasce = sections.map((el) => {
+        // La hero pinnata è `fixed`: la sua posizione vera è quella dello spacer.
+        const r = (el.closest('.pin-spacer') ?? el).getBoundingClientRect()
+        return {
+          cima: r.top + window.scrollY,
+          fondo: r.bottom + window.scrollY,
+          tema: el.dataset.navTheme,
+        }
       })
+      aggiorna()
     }
-    aggiorna()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
+    misura()
+    window.addEventListener('scroll', aggiorna, { passive: true })
+    window.addEventListener('resize', misura)
+    const osservatore = new ResizeObserver(misura)
+    osservatore.observe(document.body)
     return () => {
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('scroll', aggiorna)
+      window.removeEventListener('resize', misura)
+      osservatore.disconnect()
     }
   }, [pathname])
 

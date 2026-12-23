@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Sette Fontane — Coming soon</title>
+    <meta
+      name="description"
+      content="Sette Fontane, maso e cantina biologica a Giovo, Val di Cembra. Il sito sta arrivando."
+    />
+    <meta name="theme-color" content="#1D1D1B" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="preload" href="fonts/MasonSans-Bold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/LTWave-Regular.woff2" as="font" type="font/woff2" crossorigin />
+
+    <style>
+      /* Font di brand, self-hosted (stessi file di public/fonts nel sito
+         principale): Mason Sans per logo/titoli, LT Wave per il resto. */
+      @font-face {
+        font-family: 'Mason Sans';
+        src: url('fonts/MasonSans-Regular.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Mason Sans';
+        src: url('fonts/MasonSans-Bold.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'LT Wave';
+        src: url('fonts/LTWave-Light.woff2') format('woff2');
+        font-weight: 300;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'LT Wave';
+        src: url('fonts/LTWave-Regular.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+
+      :root {
+        --antracite: #1d1d1b;
+        --tortora: #a48a7b;
+        --offwhite: #fdfdfd;
+        color-scheme: dark;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+
+      body {
+        background: var(--antracite);
+        font-family: 'LT Wave', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      /* ---- Hero ---- */
+      .hero {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow: hidden;
+        background: var(--antracite);
+        text-align: center;
+      }
+
+      .hero-media {
+        position: absolute;
+        inset: 0;
+      }
+      .hero-media video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      /* Il "tasto play" al centro non è dei controlli (assenti): è l'overlay
+         nativo che Chrome/Safari disegnano su un <video> finché non parte —
+         qui l'unica UI voluta è il video stesso, quindi va nascosto sempre. */
+      .hero-media video::-webkit-media-controls,
+      .hero-media video::-webkit-media-controls-start-playback-button,
+      .hero-media video::-webkit-media-controls-overlay-play-button {
+        display: none !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+      .hero-media::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to bottom,
+          rgba(29, 29, 27, 0.45),
+          rgba(29, 29, 27, 0.55) 55%,
+          rgba(29, 29, 27, 0.78)
+        );
+      }
+
+      .hero-content {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 0 1.75rem;
+        max-width: 46rem;
+      }
+
+      .drops {
+        height: clamp(6rem, 15vh, 9rem);
+        width: auto;
+        color: var(--tortora);
+      }
+      .drop {
+        opacity: 0;
+        animation: caduta-goccia 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .drops > g:nth-child(1) .drop { animation-delay: 0.05s; }
+      .drops > g:nth-child(2) .drop { animation-delay: 0.16s; }
+      .drops > g:nth-child(3) .drop { animation-delay: 0.27s; }
+      .drops > g:nth-child(4) .drop { animation-delay: 0.38s; }
+      .drops > g:nth-child(5) .drop { animation-delay: 0.49s; }
+      .drops > g:nth-child(6) .drop { animation-delay: 0.6s; }
+      .drops > g:nth-child(7) .drop { animation-delay: 0.71s; }
+
+      .wordmark {
+        margin-top: 2rem;
+        width: clamp(11.5rem, 38vw, 22rem);
+        color: var(--offwhite);
+        opacity: 0;
+        animation: entra 0.9s ease-out 0.55s forwards;
+      }
+
+      .hero-rule {
+        margin-top: 2rem;
+        display: block;
+        height: 1px;
+        width: 4rem;
+        background: var(--tortora);
+        transform: scaleX(0);
+        animation: filo 0.7s ease-out 0.95s forwards;
+      }
+
+      .eyebrow {
+        margin-top: 1.5rem;
+        font-family: 'LT Wave', sans-serif;
+        font-weight: 500;
+        font-size: 0.8rem;
+        letter-spacing: 0.35em;
+        text-transform: uppercase;
+        color: var(--tortora);
+        opacity: 0;
+        animation: entra 0.8s ease-out 1.1s forwards;
+      }
+      .eyebrow .luogo {
+        margin-top: 0.5rem;
+        display: block;
+        font-weight: 300;
+        font-size: 0.7rem;
+        letter-spacing: 0.25em;
+        text-transform: none;
+        color: rgba(253, 253, 253, 0.6);
+      }
+
+      /* ---- Coming soon ---- */
+      .coming-soon {
+        margin-top: clamp(2.5rem, 6vh, 4rem);
+        padding-top: clamp(2.5rem, 6vh, 4rem);
+        border-top: 1px solid rgba(164, 138, 123, 0.3);
+        opacity: 0;
+        animation: entra 0.9s ease-out 1.35s forwards;
+      }
+
+      .coming-soon h2 {
+        margin: 0;
+        font-family: 'Mason Sans', sans-serif;
+        font-weight: 700;
+        font-size: clamp(2.4rem, 8vw, 5.5rem);
+        line-height: 1.05;
+        letter-spacing: 0.01em;
+        color: var(--offwhite);
+      }
+
+      .coming-soon p {
+        margin: 1.1rem auto 0;
+        max-width: 30rem;
+        font-family: 'LT Wave', sans-serif;
+        font-weight: 300;
+        font-size: clamp(0.92rem, 1.6vw, 1.05rem);
+        line-height: 1.6;
+        color: rgba(253, 253, 253, 0.7);
+      }
+
+      @keyframes caduta-goccia {
+        from {
+          opacity: 0;
+          transform: translateY(-45px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes entra {
+        from {
+          opacity: 0;
+          transform: translateY(18px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes filo {
+        to {
+          transform: scaleX(1);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .hero-media {
+          display: none;
+        }
+        .drop,
+        .wordmark,
+        .hero-rule,
+        .eyebrow,
+        .coming-soon {
+          animation: none !important;
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="hero" data-nav-theme="dark">
+      <div class="hero-media" aria-hidden="true">
+        <video
+          id="hero-video"
+          src="video/hero-vigna-maso.mp4"
+          poster="video/hero-poster.jpg"
+          autoplay
+          muted
+          playsinline
+          webkit-playsinline="true"
+          preload="auto"
+          disablepictureinpicture
+        ></video>
+      </div>
+
+      <script>
+        // Safari a volte ignora l'attributo autoplay da solo (mostra il tasto
+        // play nativo) anche con muted+playsinline: forzare play() da JS
+        // risolve. `ended` in guardia perché senza `loop` un play() dopo la
+        // fine riavvierebbe il video da capo (es. al cambio di tab).
+        (function () {
+          var v = document.getElementById('hero-video')
+          if (!v) return
+          v.muted = true
+          var tryPlay = function () {
+            if (v.ended) return
+            var p = v.play()
+            if (p && typeof p.catch === 'function') p.catch(function () {})
+          }
+          tryPlay()
+          v.addEventListener('loadedmetadata', tryPlay)
+          v.addEventListener('canplay', tryPlay)
+          document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) tryPlay()
+          })
+        })()
+      </script>
+
+      <div class="hero-content">
+        <!-- Logo Sette Fontane: sette gocce, geometria dal PDF di brand -->
+        <svg
+          class="drops"
+          viewBox="-34.783 -1 69.566 102.325"
+          fill="currentColor"
+          role="img"
+          aria-label="Logo Sette Fontane: sette gocce d'acqua"
+        >
+          <g transform="translate(0 0)"><path class="drop" d="M0 0 C 0 0, -8.418 8.756, -8.418 14.801 C -8.418 19.451, -4.649 23.22, 0 23.22 C 4.649 23.22, 8.419 19.451, 8.419 14.801 C 8.419 8.756, 0 0, 0 0 Z" /></g>
+          <g transform="translate(-25.364 26.378)"><path class="drop" d="M0 0 C 0 0, -8.418 8.756, -8.418 14.801 C -8.418 19.451, -4.649 23.22, 0 23.22 C 4.649 23.22, 8.419 19.451, 8.419 14.801 C 8.419 8.756, 0 0, 0 0 Z" /></g>
+          <g transform="translate(0 26.378)"><path class="drop" d="M0 0 C 0 0, -8.418 8.756, -8.418 14.801 C -8.418 19.451, -4.649 23.22, 0 23.22 C 4.649 23.22, 8.419 19.451, 8.419 14.801 C 8.419 8.756, 0 0, 0 0 Z" /></g>
+          <g transform="translate(25.364 26.378)"><path class="drop" d="M0 0 C 0 0, -8.418 8.756, -8.418 14.801 C -8.418 19.451, -4.649 23.22, 0 23.22 C 4.649 23.22, 8.419 19.451, 8.419 14.801 C 8.419 8.756, 0 0, 0 0 Z" /></g>
+          <g transform="translate(-11.304 51.741)"><path class="drop" d="M0 0 C 0 0, -8.418 8.756, -8.418 14.801 C -8.418 19.451, -4.649 23.22, 0 23.22 C 4.649 23.22, 8.419 19.451, 8.419 14.801 C 8.419 8.756, 0 0, 0 0 Z" /></g>
+          <g transform="translate(11.305 51.741)"><path class="drop" d="M0 0 C 0 0, -8.418 8.756, -8.418 14.801 C -8.418 19.451, -4.649 23.22, 0 23.22 C 4.649 23.22, 8.419 19.451, 8.419 14.801 C 8.419 8.756, 0 0, 0 0 Z" /></g>
+          <g transform="translate(0 77.105)"><path class="drop" d="M0 0 C 0 0, -8.418 8.756, -8.418 14.801 C -8.418 19.451, -4.649 23.22, 0 23.22 C 4.649 23.22, 8.419 19.451, 8.419 14.801 C 8.419 8.756, 0 0, 0 0 Z" /></g>
+        </svg>
+
+        <h1>
+          <span class="sr-only">Sette Fontane</span>
+          <!-- Wordmark vettoriale, stesso tracciato del sito principale -->
+          <svg class="wordmark" viewBox="0 0 813 431" fill="currentColor" role="presentation" aria-hidden="true">
+            <g transform="translate(0,431) scale(0.1,-0.1)">
+              <path d="M4038 4303 c18 -2 45 -2 60 0 15 2 0 4 -33 4 -33 0 -45 -2 -27 -4z M2042 3164 c-67 -18 -84 -27 -134 -72 -54 -49 -80 -104 -86 -182 -9 -135 56 -215 287 -355 160 -96 232 -161 250 -225 24 -88 -21 -190 -104 -230 -38 -18 -58 -21 -123 -18 -92 4 -163 34 -234 97 l-46 41 -35 -42 c-19 -23 -33 -48 -30 -55 10 -25 138 -112 198 -135 48 -18 80 -23 160 -23 93 0 105 2 167 33 142 70 215 221 179 369 -27 110 -107 187 -340 326 -142 85 -179 118 -191 173 -27 116 74 207 211 191 52 -6 151 -46 181 -73 15 -15 19 -12 47 33 l30 48 -22 18 c-40 32 -131 74 -185 86 -68 14 -114 13 -180 -5z M2830 2570 l0 -580 325 0 325 0 0 55 0 55 -255 0 -255 0 0 245 0 245 205 0 205 0 0 60 0 60 -205 0 -205 0 0 160 0 160 223 2 222 3 3 58 3 57 -296 0 -295 0 0 -580z M3592 3093 l3 -58 198 -3 197 -2 0 -520 0 -520 65 0 65 0 0 520 0 520 198 2 197 3 3 58 3 57 -466 0 -466 0 3 -57z M4550 3090 l0 -60 195 0 195 0 0 -520 0 -520 70 0 70 0 0 520 0 520 195 0 195 0 0 60 0 60 -460 0 -460 0 0 -60z M5710 2570 l0 -580 325 0 325 0 0 55 0 55 -260 0 -260 0 0 245 0 245 210 0 211 0 -3 58 -3 57 -207 3 -208 2 0 160 0 160 225 0 225 0 0 60 0 60 -290 0 -290 0 0 -580z M5175 1207 c-83 -44 -209 -173 -262 -267 -95 -170 -123 -312 -130 -657 l-6 -253 112 0 111 0 0 100 0 100 250 0 250 0 0 -100 0 -100 105 0 105 0 0 229 c0 333 -22 459 -111 641 -45 90 -64 117 -138 191 -80 79 -180 149 -212 149 -8 0 -41 -15 -74 -33z m157 -275 c96 -90 144 -216 163 -429 l7 -73 -251 0 -251 0 0 54 c0 72 25 213 51 280 28 76 76 143 138 194 60 49 64 48 143 -26z M1373 1200 c-121 -32 -199 -76 -289 -165 -125 -123 -178 -252 -177 -430 0 -150 51 -289 143 -397 58 -67 176 -142 273 -174 73 -24 98 -27 217 -28 122 0 143 3 215 28 210 73 359 229 410 431 45 178 -4 398 -122 542 -141 172 -431 256 -670 193z m269 -201 c262 -55 392 -324 273 -565 -41 -85 -93 -135 -180 -176 -216 -101 -474 -21 -571 178 -27 54 -29 68 -29 169 0 100 3 116 29 172 78 170 280 263 478 222z M2612 1189 c-50 -5 -109 -13 -130 -17 l-37 -8 -3 -567 -2 -567 110 0 110 0 0 474 0 473 83 6 c105 9 239 9 345 0 l82 -6 0 -473 0 -474 105 0 105 0 0 569 0 568 -87 13 c-112 15 -559 21 -681 9z M6249 1190 c-42 -4 -102 -11 -133 -14 l-56 -7 0 -570 0 -569 105 0 105 0 0 474 0 473 83 6 c45 4 123 7 172 7 50 0 127 -3 173 -7 l82 -6 0 -473 0 -474 105 0 105 0 0 569 0 569 -47 6 c-191 25 -518 33 -694 16z M10 610 l0 -580 105 0 105 0 0 265 0 265 198 2 197 3 3 103 3 102 -201 0 -200 0 0 110 0 110 225 0 225 0 0 100 0 100 -330 0 -330 0 0 -580z M3660 1090 l0 -100 175 0 175 0 0 -480 0 -480 105 0 105 0 0 480 0 480 175 0 175 0 0 100 0 100 -455 0 -455 0 0 -100z M7440 610 l0 -580 345 0 345 0 0 100 0 100 -240 0 -240 0 0 165 0 165 198 2 197 3 3 103 3 102 -201 0 -200 0 0 110 0 110 225 0 225 0 0 100 0 100 -330 0 -330 0 0 -580z" />
+            </g>
+          </svg>
+        </h1>
+
+        <span class="hero-rule" aria-hidden="true"></span>
+
+        <p class="eyebrow">
+          Maso e cantina biologica
+          <span class="luogo">Giovo · Val di Cembra</span>
+        </p>
+
+        <div class="coming-soon">
+          <h2>Coming soon</h2>
+          <p>Il prossimo vino di Sette Fontane arriverà con la sua vendemmia.</p>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>

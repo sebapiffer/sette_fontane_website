@@ -15,7 +15,7 @@ import { riduciMovimento, quandoPronto, BREAKPOINT_MD, BREAKPOINT_LG } from '../
 // larghezza e le variazioni di altezza delle sezioni. La pipeline:
 //
 //   nodi [{x, y, asola?, ramo?, foglia?}] ──► generaViticcio ──►
-//   { mainBranch, subBranches, leaves }
+//   { mainBranch, tratti, subBranches, leaves }
 //
 //   1. i nodi vengono uniti con una spline Catmull-Rom convertita in Bézier
 //      cubiche: la linea passa ESATTAMENTE per ogni nodo, sempre con curve
@@ -288,6 +288,37 @@ const nascondiTratto = (el, lunghezza) => {
     strokeDasharray: `${lunghezza} ${lunghezza + 2 * margine}`,
     strokeDashoffset: lunghezza + margine,
   })
+}
+
+// La linea madre si disegna a TRATTI, un <path> ogni ALTEZZA_TRATTO px circa di
+// pagina. Con un path solo, alto quanto la pagina, ogni passo di
+// `stroke-dashoffset` ne farebbe ridipingere tutto l'ingombro: a ogni frame,
+// ogni riquadro visibile. Così si ridipinge solo il tratto dove sta la punta. Le
+// giunte non si vedono: stessi punti, stessa tangente, opacità sul gruppo.
+const ALTEZZA_TRATTO = 400
+function dividiInTratti(d) {
+  const [partenza, ...curve] = d.split(/ (?=C )/)
+  const tratti = []
+  let inizio = partenza.slice(2) // senza "M "
+  let corrente = []
+  let alto = Number(inizio.split(' ')[1])
+  let basso = alto
+  const chiudi = () => {
+    if (!corrente.length) return
+    tratti.push(`M ${inizio} ${corrente.join(' ')}`)
+    inizio = corrente[corrente.length - 1].split(' ').slice(-2).join(' ')
+    corrente = []
+    alto = basso = Number(inizio.split(' ')[1])
+  }
+  for (const curva of curve) {
+    const [, , y1, , y2, , y] = curva.split(' ').map(Number)
+    if (Math.max(basso, y1, y2, y) - Math.min(alto, y1, y2, y) > ALTEZZA_TRATTO) chiudi()
+    corrente.push(curva)
+    alto = Math.min(alto, y1, y2, y)
+    basso = Math.max(basso, y1, y2, y)
+  }
+  chiudi()
+  return tratti
 }
 
 // Catena di punti di un gambo, integrando la curvatura passo-passo. Usata
@@ -630,6 +661,7 @@ function generaViticcio(nodi, { ramo: opzioniRamo = {}, foglia: opzioniFoglia = 
   return {
     giro: giro ? frazione(giro) : null,
     mainBranch: d,
+    tratti: dividiInTratti(d),
     subBranches: rami.map((r) => ({
       d: r.d,
       livello: r.livello || 0,
@@ -1119,10 +1151,10 @@ const SOTTILE_FIGLI = 0.7
 // vederlo avvolgersi. Cambia solo il QUANDO, mai il tracciato.
 const ANTICIPO_DA = 0.75
 const ANTICIPO_A = 0.02
-function anticipa(p, trigger, durata, { giro, bottiglia }, avvolgente) {
+// `cima` e `finestra` arrivano già misurate: gira a ogni frame di scroll, e
+// leggere il layout qui lo farebbe ricalcolare ogni volta.
+function anticipa(p, trigger, durata, { giro, bottiglia }, { cima, finestra }) {
   if (!giro || !bottiglia || !trigger || trigger.end <= trigger.start) return p
-  const finestra = window.innerHeight
-  const cima = avvolgente.getBoundingClientRect().top + window.scrollY
   const centro = cima + bottiglia.y + bottiglia.h / 2 - finestra / 2
   const quota = (y) => (y - trigger.start) / (trigger.end - trigger.start)
   const da = Math.max(0, quota(centro - ANTICIPO_DA * finestra))
@@ -1271,14 +1303,23 @@ export default function Viticcio() {
     }
     const annullaPronto = quandoPronto(misura)
     window.addEventListener('sf:relayout', misura)
-    window.addEventListener('resize', misuraDebounced)
+    // Solo se cambia la larghezza: su iPhone la barra di Safari che entra ed esce
+    // manda un resize a ogni cambio di verso, e la generazione cadrebbe in pieno
+    // scroll. Delle altezze che cambiano davvero si accorge il ResizeObserver.
+    let larghezza = window.innerWidth
+    const suResize = () => {
+      if (window.innerWidth === larghezza) return
+      larghezza = window.innerWidth
+      misuraDebounced()
+    }
+    window.addEventListener('resize', suResize)
     const osservatore = new ResizeObserver(misuraDebounced)
     osservatore.observe(avvolgente)
     return () => {
       clearTimeout(timer)
       annullaPronto()
       window.removeEventListener('sf:relayout', misura)
-      window.removeEventListener('resize', misuraDebounced)
+      window.removeEventListener('resize', suResize)
       osservatore.disconnect()
     }
   }, [])
@@ -1314,11 +1355,28 @@ export default function Viticcio() {
     () => {
       if (!stato || riduciMovimento()) return
       const svg = contenitore.current // i due livelli insieme
-      const linea = svg.querySelector('.viticcio-linea')
-      const lunghezza = linea.getTotalLength()
-      nascondiTratto(linea, lunghezza)
-      const timeline = gsap.timeline({ paused: true })
-      timeline.to(linea, { strokeDashoffset: 0, ease: 'none', duration: 1 }, 0)
+      let lunghezza = 0
+      const tratti = [...svg.querySelectorAll('.viticcio-linea')].map((el) => {
+        const l = el.getTotalLength()
+        nascondiTratto(el, l)
+        const tratto = { el, l, da: lunghezza, nascosto: el.style.strokeDashoffset, scritto: null }
+        lunghezza += l
+        return tratto
+      })
+      // Un avanzamento solo per tutta la linea: ogni tratto ne prende la sua
+      // parte, e si scrive soltanto su quello che cambia.
+      const punta = { px: 0 }
+      const disegna = () => {
+        tratti.forEach((t) => {
+          const fatto = Math.min(t.l, punta.px - t.da)
+          const offset = fatto <= 0 ? t.nascosto : String(t.l - fatto)
+          if (offset === t.scritto) return
+          t.scritto = offset
+          t.el.style.strokeDashoffset = offset
+        })
+      }
+      const timeline = gsap.timeline({ paused: true, onUpdate: disegna })
+      timeline.to(punta, { px: lunghezza, ease: 'none', duration: 1 }, 0)
       // La partenza della linea è l'unico capo LIBERO del disegno (i rami
       // nascono sulla linea, le foglie sui rami): appena lo scrub parte, i
       // suoi primi pixel sono una cappuccia tonda ferma in mezzo alla hero —
@@ -1327,7 +1385,7 @@ export default function Viticcio() {
       // linea EMERGE, dissolvendo sul primo tratto di disegno invece di
       // comparire di colpo. L'opacità del gruppo (0.6) resta e si moltiplica.
       timeline.fromTo(
-        linea,
+        tratti[0].el,
         { opacity: 0 },
         { opacity: 1, ease: 'none', duration: EMERSIONE_LINEA },
         0
@@ -1355,11 +1413,24 @@ export default function Viticcio() {
       // i tempi di rami e foglie restano frazioni della linea madre, e qui si
       // decide solo a che punto della pagina ci si arriva.
       const corsa = stato.config.corsa || CORSA_PREDEFINITA
+      // Rimisurate solo quando ScrollTrigger rifà i conti (start/end cambiano).
+      let misure = {}
+      const leggi = (st) => {
+        if (st && (st.start !== misure.start || st.end !== misure.end)) {
+          misure = {
+            start: st.start,
+            end: st.end,
+            finestra: window.innerHeight,
+            cima: contenitore.current.getBoundingClientRect().top + window.scrollY,
+          }
+        }
+        return misure
+      }
       let guida // gsap valuta l'ease già mentre crea il tween
       guida = gsap.to(timeline, {
         progress: 1,
         duration: 1,
-        ease: (p) => anticipa(p, guida?.scrollTrigger, timeline.duration(), stato, contenitore.current),
+        ease: (p) => anticipa(p, guida?.scrollTrigger, timeline.duration(), stato, leggi(guida?.scrollTrigger)),
         scrollTrigger: {
           trigger: contenitore.current,
           start: corsa.inizio,
@@ -1412,13 +1483,16 @@ export default function Viticcio() {
                 </linearGradient>
               </defs>
             )}
-            <path
-              className="viticcio-linea"
-              d={stato.mainBranch}
-              stroke={stato.schiarite.length > 0 ? 'url(#viticcio-tinta)' : 'currentColor'}
-              strokeWidth={stato.config.spessoreLinea}
-              strokeLinecap="round"
-            />
+            {stato.tratti.map((d) => (
+              <path
+                key={d}
+                className="viticcio-linea"
+                d={d}
+                stroke={stato.schiarite.length > 0 ? 'url(#viticcio-tinta)' : 'currentColor'}
+                strokeWidth={stato.config.spessoreLinea}
+                strokeLinecap="round"
+              />
+            ))}
             <Rami rami={stato.subBranches.filter((r) => !r.sopra)} config={stato.config} serie="sotto" />
             {stato.leaves.map((f, i) => (
               <g
