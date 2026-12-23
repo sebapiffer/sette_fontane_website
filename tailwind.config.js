@@ -1,3 +1,7 @@
+import { CURVE } from './src/lib/curve.js'
+
+const bezier = (nome) => `cubic-bezier(${CURVE[nome].join(', ')})`
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
@@ -24,7 +28,10 @@ export default {
       },
       // Transizioni di stato: 250 ms e uscita morbida, se non detto altrimenti.
       transitionDuration: { DEFAULT: '250ms' },
-      transitionTimingFunction: { DEFAULT: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      transitionTimingFunction: {
+        DEFAULT: bezier('posa'),
+        ...Object.fromEntries(Object.keys(CURVE).map((nome) => [nome, bezier(nome)])),
+      },
       fontFamily: {
         display: ["'Mason Sans'", "'Mason Sans Fallback'", 'sans-serif'],
         sans: ["'LT Wave'", "'LT Wave Fallback'", 'sans-serif'],

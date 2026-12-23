@@ -1,6 +1,7 @@
 import gsap from 'gsap'
 import { getLenis } from './lenis.js'
 import { riduciMovimento } from './ambiente.js'
+import { PASSAGGIO } from './moto.js'
 import { ritmoLimitato } from './ritmo.js'
 
 // Movimenti di scroll "d'autore" (le voci del menu), in un punto solo: li
@@ -18,6 +19,8 @@ import { ritmoLimitato } from './ritmo.js'
 const DURATA = 1.6
 // Distingue i movimenti nostri dalla coda della rotella (lib/sosta.js).
 const GUIDATO = { guidato: true }
+// La curva va detta: quella di default di Lenis fa metà strada in 0,2 s.
+const VIAGGIO = { duration: DURATA, easing: PASSAGGIO, userData: GUIDATO }
 
 // Con i frame dimezzati (lib/ritmo.js) il movimento passa al browser, che lo
 // tiene fluido: durata e curva le decide lui, ed è il prezzo da pagare. Lenis si
@@ -43,7 +46,7 @@ export function vaiAllaSezione(hash, { immediato = false } = {}) {
   lenis?.resize()
   if (lenis && !secco && ritmoLimitato())
     scorriNativo(target.getBoundingClientRect().top + window.scrollY)
-  else if (lenis) lenis.scrollTo(target, secco ? { immediate: true } : { duration: DURATA, userData: GUIDATO })
+  else if (lenis) lenis.scrollTo(target, secco ? { immediate: true } : VIAGGIO)
   else target.scrollIntoView({ behavior: secco ? 'auto' : 'smooth', block: 'start' })
 
   return true
@@ -109,7 +112,7 @@ export function vaiInCima({ immediato = false } = {}) {
   if (lenis) {
     // force: il salto secco è un cambio pagina e deve riuscire anche a scroll
     // bloccato (tasto Indietro col menu aperto).
-    lenis.scrollTo(0, secco ? { immediate: true, force: true } : { duration: DURATA, userData: GUIDATO })
+    lenis.scrollTo(0, secco ? { immediate: true, force: true } : VIAGGIO)
     return
   }
   // scroll-behavior: smooth è dichiarato su html (index.css) e si applica

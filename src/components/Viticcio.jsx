@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
+import { POSA } from '../lib/moto.js'
 import { useGSAP } from '@gsap/react'
 import { riduciMovimento, quandoPronto, BREAKPOINT_MD, BREAKPOINT_LG } from '../lib/ambiente.js'
 
@@ -1345,7 +1346,7 @@ export default function Viticcio() {
       gsap.to([gruppo.current, gruppoSopra.current], {
         opacity: e.detail?.attivo ? 0 : OPACITA,
         duration: riduciMovimento() ? 0 : e.detail?.attivo ? 0.2 : 0.45,
-        ease: 'power2.out',
+        ease: POSA,
       })
     }
     window.addEventListener('sf:vola', onVola)
@@ -1439,7 +1440,7 @@ export default function Viticcio() {
         const apertura = gsap.fromTo(
           foglia.querySelector('path'),
           { scale: 0, rotation: -25, opacity: 0, svgOrigin: '0 0' },
-          { scale: 1, rotation: 0, opacity: 1, duration: APERTURA_FOGLIA, ease: 'power3.out', paused: true }
+          { scale: 1, rotation: 0, opacity: 1, duration: APERTURA_FOGLIA, ease: POSA, paused: true }
         )
         foglie.push({ apertura, da: Number(foglia.dataset.progresso), chiude: null })
       })

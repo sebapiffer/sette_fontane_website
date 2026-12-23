@@ -6,6 +6,7 @@ import DropsLogo, { CADUTA_GOCCE } from './DropsLogo.jsx'
 import { riduciMovimento, segnalaCaricato, segnalaPronto } from '../lib/ambiente.js'
 import { bloccaScroll, sbloccaScroll } from '../lib/bloccoScroll.js'
 import { attendiEta } from '../lib/consensi.js'
+import { CONGEDO, PASSAGGIO } from '../lib/moto.js'
 
 // Schermata di caricamento: le sette gocce cadono in formazione come
 // nell'apertura della hero, ma in loop, finché pagina e font non sono pronti.
@@ -54,9 +55,9 @@ export default function Preloader() {
     () => {
       if (riduciMovimento()) return
       loop.current = gsap
-        .timeline({ repeat: -1, repeatDelay: 0.35, defaults: { ease: 'power2.out' } })
+        .timeline({ repeat: -1, repeatDelay: 0.35 })
         .from('.drop', { ...CADUTA_GOCCE })
-        .to('.drop', { y: 34, autoAlpha: 0, duration: 0.5, stagger: 0.07, ease: 'power2.in' }, '+=0.55')
+        .to('.drop', { y: 34, autoAlpha: 0, duration: 0.5, stagger: 0.07, ease: CONGEDO }, '+=0.55')
     },
     { scope: ref }
   )
@@ -76,7 +77,7 @@ export default function Preloader() {
       gsap.to(ref.current, {
         autoAlpha: 0,
         duration: riduciMovimento() ? 0 : 0.6,
-        ease: 'power2.inOut',
+        ease: PASSAGGIO,
         onComplete: () => {
           loop.current?.kill()
           sbloccaScroll('preloader')

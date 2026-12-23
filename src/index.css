@@ -121,13 +121,14 @@
       font-sans text-[0.72rem] font-medium uppercase tracking-[0.25em];
     /* Il colore del testo cambia con un piccolo ritardo, quando il liquido
        lo sta già raggiungendo; il bordo reagisce subito. */
-    transition: color 0.4s ease 0.12s, border-color 0.3s ease,
-      transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: color 0.4s theme('transitionTimingFunction.passaggio') 0.05s,
+      border-color 0.3s theme('transitionTimingFunction.posa'),
+      transform 0.25s theme('transitionTimingFunction.posa');
   }
   /* Pressione: scende in fretta sotto il dito, risale più morbida (sopra). */
   .btn:active {
     transform: scale(0.97);
-    transition: color 0.4s ease 0.12s, border-color 0.3s ease, transform 0.12s ease-out;
+    transition-duration: 0.4s, 0.3s, 0.12s;
   }
   .btn-dark {
     @apply border-antracite/40 text-antracite hover:border-antracite hover:text-offwhite;
@@ -172,7 +173,7 @@
   aspect-ratio: 1;
   border-radius: 44%;
   transform: translateY(0) rotate(0turn);
-  transition: transform 0.8s cubic-bezier(0.45, 0.1, 0.3, 1);
+  transition: transform 0.8s theme('transitionTimingFunction.volo');
 }
 .btn::after {
   border-radius: 47%;
@@ -193,8 +194,7 @@
 /* Chi arriva da tastiera su un blocco non ancora rivelato dallo scroll deve
    vederlo: la rivelazione scrive opacity inline, da qui l'!important. */
 [data-reveal]:focus-within,
-[data-reveal] a:focus-visible *,
-.territorio-content > :focus-within {
+[data-reveal] a:focus-visible * {
   opacity: 1 !important;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -246,7 +246,8 @@
   opacity: 1;
   transform: translateX(0) rotate(0deg);
   /* solo transform e opacity: niente layout durante la croce */
-  transition: transform 0.25s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.25s ease-in-out;
+  transition: transform 0.25s theme('transitionTimingFunction.passaggio'),
+    opacity 0.25s theme('transitionTimingFunction.passaggio');
 }
 .burger span:nth-of-type(1) {
   top: 0;

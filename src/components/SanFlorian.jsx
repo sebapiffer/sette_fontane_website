@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { CustomEase } from "gsap/CustomEase";
 import { Flip } from "gsap/Flip";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -14,12 +13,10 @@ import SplitHeading, { DISCESA_PAROLA } from "./SplitHeading.jsx";
 import { sanFlorian } from "../data/content.js";
 import { riduciMovimento, BREAKPOINT_LG } from "../lib/ambiente.js";
 import { bloccaScroll, sbloccaScroll } from "../lib/bloccoScroll.js";
+import { PASSAGGIO, POSA, VOLO } from "../lib/moto.js";
 
 // Il volo della bottiglia fra pagina e scheda: si stacca piano e rallenta a
-// lungo prima di posarsi. La curva è una cubic-bezier (x1,y1,x2,y2): più basso
-// il terzo numero, più lunga la posata.
-gsap.registerPlugin(CustomEase);
-const CURVA_VOLO = CustomEase.create("volo", "0.5,0,0.12,1");
+// lungo prima di posarsi (VOLO, lib/moto.js).
 const ANDATA = 0.95;
 const RITORNO = 0.8;
 // Quanto si scorre la scheda, in altezze di finestra, prima che la bottiglia
@@ -136,7 +133,7 @@ export default function SanFlorian() {
     // piena sopra il testo che scorre.
     const tempi = {
       duration: riduciMovimento() ? 0 : 0.45,
-      ease: "power2.out",
+      ease: POSA,
       overwrite: "auto",
     };
     const bottiglia = via && window.innerWidth < BREAKPOINT_LG ? 0 : 1;
@@ -190,7 +187,7 @@ export default function SanFlorian() {
 
       Flip.from(state, {
         duration: volo,
-        ease: CURVA_VOLO,
+        ease: VOLO,
         // Senza `scale` Flip anima width/height, cioè un layout a ogni frame.
         scale: true,
         onComplete: () => {
@@ -199,7 +196,7 @@ export default function SanFlorian() {
           gsap.set(bottleRef.current, { clearProps: "transform" });
           if (!zoomed) {
             sbloccaScroll("zoom");
-            gsap.to(".sf-ombra", { opacity: 1, duration: dur && 0.25 });
+            gsap.to(".sf-ombra", { opacity: 1, duration: dur && 0.25, ease: POSA });
             // overlay chiuso e a bocce ferme: sblocca il Viticcio e fagli
             // ricalcolare i tracciati una volta sola, senza jankare nulla
             delete document.documentElement.dataset.sfZoom;
@@ -216,18 +213,20 @@ export default function SanFlorian() {
 
       if (zoomed) {
         // Ombra e riflesso restano a terra: senza bottiglia sopra si tolgono.
-        gsap.to(".sf-ombra", { opacity: 0, duration: dur && 0.2, overwrite: true });
+        gsap.to(".sf-ombra", { opacity: 0, duration: dur && 0.2, ease: POSA, overwrite: true });
         // Quella nell'overlay compare mentre la bottiglia si posa.
         gsap.set(".sf-piano-zoom, .sf-scroll-velo", { opacity: 1 });
         gsap.to(".sf-ombra-zoom", {
           opacity: 1,
           duration: dur && 0.3,
+          ease: POSA,
           delay: volo * 0.6,
           overwrite: true,
         });
         gsap.to(overlayRef.current, {
           autoAlpha: 1,
           duration: dur * 0.5,
+          ease: PASSAGGIO,
           overwrite: true,
           // Solo a dissolvenza finita: focus() su un elemento ancora
           // `visibility: hidden` non fa nulla.
@@ -239,16 +238,18 @@ export default function SanFlorian() {
           {
             autoAlpha: 1,
             y: 0,
-            duration: dur * 0.7,
+            duration: dur * 1.1,
+            ease: POSA,
             stagger: dur * 0.05,
             delay: dur * 0.35,
           },
         );
       } else {
-        gsap.to(".sf-ombra-zoom", { opacity: 0, duration: dur && 0.12, overwrite: true });
+        gsap.to(".sf-ombra-zoom", { opacity: 0, duration: dur && 0.12, ease: POSA, overwrite: true });
         gsap.to(overlayRef.current, {
           autoAlpha: 0,
           duration: dur * 0.4,
+          ease: PASSAGGIO,
           overwrite: true,
         });
         origine.current?.focus({ preventScroll: true });
@@ -264,11 +265,13 @@ export default function SanFlorian() {
     () => {
       if (!zoomed) return;
       const dur = riduciMovimento() ? 0 : 0.62;
-      gsap.from(".sf-detail .split-word", {
-        yPercent: DISCESA_PAROLA,
-        autoAlpha: 0,
-        duration: dur * 0.6,
-        ease: "power3.out",
+      // fromTo: riaprendo in fretta, un from prenderebbe come arrivo parole a metà.
+      gsap.fromTo(".sf-detail .split-word", { yPercent: DISCESA_PAROLA, autoAlpha: 0 }, {
+        yPercent: 0,
+        autoAlpha: 1,
+        overwrite: true,
+        duration: dur * 1.1,
+        ease: POSA,
         stagger: 0.025,
         delay: dur * 0.35,
       });
@@ -284,7 +287,7 @@ export default function SanFlorian() {
       uscente.current = null;
       formatoTween.current = gsap
         .timeline({
-          defaults: { duration: 0.35, ease: "power2.inOut" },
+          defaults: { duration: 0.35, ease: PASSAGGIO },
           onComplete: () => copia.remove(),
         })
         .fromTo(bottleRef.current, { opacity: 0 }, { opacity: 1 }, 0)

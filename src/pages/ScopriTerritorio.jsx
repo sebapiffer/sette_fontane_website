@@ -26,7 +26,7 @@ function BoxMappa({ mappa }) {
           decoding="async"
           width="1280"
           height="960"
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
         />
       </a>
 

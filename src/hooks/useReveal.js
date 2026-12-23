@@ -4,6 +4,7 @@ import { useGSAP } from '@gsap/react'
 import { SplitText } from 'gsap/SplitText'
 import { quandoInScena } from '../lib/ambiente.js'
 import { registraReveal } from '../lib/sosta.js'
+import { PASSAGGIO, POSA, SCORRE } from '../lib/moto.js'
 // La discesa delle parole è la metà mobile del contratto con la maschera di
 // SplitHeading: il numero vive lì, insieme allo sbordo che deve coprire.
 import { DISCESA_PAROLA } from '../components/SplitHeading.jsx'
@@ -88,7 +89,7 @@ export default function useReveal() {
             const chiusura = gsap.to(tween, {
               progress: 1,
               duration: 1.1,
-              ease: 'power2.out',
+              ease: SCORRE,
               onComplete: () => chiusure.delete(chiusura),
             })
             chiusure.add(chiusura)
@@ -162,7 +163,7 @@ export default function useReveal() {
             parti: (s) => s.words,
             da: { opacity: 0, color: '#A48A7B' },
             pulisci: 'color',
-            ease: 'power2.out',
+            ease: SCORRE,
             passo: 0.085,
             durata: 1.1,
           },
@@ -172,7 +173,7 @@ export default function useReveal() {
             divisione: 'lines',
             parti: (s) => s.lines,
             da: { yPercent: 55, opacity: 0 },
-            ease: 'power3.out',
+            ease: SCORRE,
             passo: 0.09,
           },
           // Tendina: ogni riga si scopre da sinistra a destra, nel verso della
@@ -183,7 +184,7 @@ export default function useReveal() {
             divisione: 'lines',
             parti: (s) => s.lines,
             da: { clipPath: 'inset(0 100% 0 0)' },
-            ease: 'power2.inOut',
+            ease: PASSAGGIO,
             passo: 0.14,
             durata: 1.15,
           },
@@ -195,7 +196,7 @@ export default function useReveal() {
             divisione: 'chars',
             parti: (s) => s.chars,
             da: { yPercent: 45, opacity: 0 },
-            ease: 'power2.out',
+            ease: SCORRE,
             passo: 0.022,
           },
         }
@@ -301,8 +302,8 @@ export default function useReveal() {
             {
               autoAlpha: 0,
               y: 36,
-              duration: 0.9,
-              ease: 'power2.out',
+              duration: 1.1,
+              ease: POSA,
               stagger: 0.12,
               clearProps: 'transform',
             },
@@ -336,7 +337,7 @@ export default function useReveal() {
           aggancia(el, gsap.from(el, {
             opacity: 0,
             y: 40,
-            ease: 'power2.out',
+            ease: SCORRE,
             clearProps: 'transform',
             scrollTrigger: traccia(el),
           }))
@@ -368,8 +369,8 @@ export default function useReveal() {
             {
               yPercent: DISCESA_PAROLA,
               autoAlpha: 0,
-              duration: 0.8,
-              ease: 'power3.out',
+              duration: 1.1,
+              ease: POSA,
               stagger: { each: 0.03, from: ordineTitolo(titolo) },
             },
             // Piccolo scarto: stacca il titolo dall'eyebrow che lo precede
@@ -385,7 +386,7 @@ export default function useReveal() {
             yPercent: DISCESA_PAROLA,
             autoAlpha: 0,
             duration: 1,
-            ease: 'power3.out',
+            ease: SCORRE,
             // `each` in unità di timeline: sommato alla duration definisce
             // quanta parte della corsa serve a completare la frase. Tenuto
             // corto — le parole si rincorrono, non sfilano una per volta.
@@ -406,7 +407,7 @@ export default function useReveal() {
           apertura.fromTo(
             immaginiSubito,
             dallaTendina,
-            { ...aTendinaAperta, duration: 1.3, ease: 'power3.out', stagger: 0.15 },
+            { ...aTendinaAperta, duration: 1.5, ease: POSA, stagger: 0.15 },
             0
           )
         }
@@ -414,7 +415,7 @@ export default function useReveal() {
         immaginiAlloScroll.forEach((img) => {
           aggancia(img, gsap.fromTo(img, dallaTendina, {
             ...aTendinaAperta,
-            ease: 'power2.out',
+            ease: SCORRE,
             scrollTrigger: {
               ...traccia(img),
               start: 'clamp(top 95%)',
@@ -428,7 +429,7 @@ export default function useReveal() {
             aggancia(ombra, gsap.fromTo(ombra, { scaleY: 0 }, {
               scaleY: 1,
               transformOrigin: 'center top',
-              ease: 'power2.out',
+              ease: SCORRE,
               scrollTrigger: {
                 ...traccia(img),
                 start: 'clamp(top 95%)',

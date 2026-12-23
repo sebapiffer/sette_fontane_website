@@ -7,8 +7,8 @@ import { sanFlorian, vini } from '../data/content.js'
 // Px di scroll, prima dell'aggancio, in cui il titolo si stringe fino alla
 // misura della testata.
 const AVVICINAMENTO = 180
-// Le stesse curve del resto del sito, qui nello scroll invece che nel tempo:
-// inOut per ciò che cambia misura (come il sipario fra le pagine), out per ciò
+// Curve nello scroll, non nel tempo: più dolci di quelle di lib/moto.js. inOut
+// per ciò che cambia misura, out per ciò
 // che se ne va.
 const CURVA_MISURA = gsap.parseEase('power2.inOut')
 const CURVA_USCITA = gsap.parseEase('power2.out')

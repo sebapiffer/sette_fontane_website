@@ -2,8 +2,9 @@ import { Fragment, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { riduciMovimento } from '../lib/ambiente.js'
+import { PASSAGGIO, POSA } from '../lib/moto.js'
 import useReveal from '../hooks/useReveal.js'
-import DropsLogo from './DropsLogo.jsx'
+import DropsLogo, { CADUTA_GOCCE } from './DropsLogo.jsx'
 import SplitHeading from './SplitHeading.jsx'
 import { comingSoon } from '../data/content.js'
 
@@ -11,6 +12,22 @@ const GOCCE = 7
 
 export default function ComingSoon() {
   const ref = useReveal()
+  // Le gocce cadono in formazione, a tempo come nella fascia della cantina. Mai
+  // clearProps sul transform: toglierebbe anche la posizione di ogni goccia,
+  // che sta nell'attributo `transform`.
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia()
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('.drop', {
+          ...CADUTA_GOCCE,
+          scrollTrigger: { trigger: ref.current.querySelector('svg'), start: 'clamp(top 80%)' },
+        })
+      })
+    },
+    { scope: ref },
+  )
+
   // Easter egg: ogni click sul logo riempie una goccia, dall'alto in basso.
   // Alla settima — sette fontane — compare la frase nascosta.
   const [clic, setClic] = useState(0)
@@ -35,10 +52,10 @@ export default function ComingSoon() {
       if (!completo || riduciMovimento()) return
       gsap
         .timeline({ delay: 0.25 })
-        .from('.segreto-filo', { scaleX: 0, duration: 0.7, ease: 'power3.inOut' })
+        .from('.segreto-filo', { scaleX: 0, duration: 0.8, ease: PASSAGGIO })
         .from(
           '.segreto-parola',
-          { yPercent: 110, rotate: 4, duration: 0.8, stagger: 0.07, ease: 'power3.out' },
+          { yPercent: 110, rotate: 4, duration: 1.1, stagger: 0.07, ease: POSA },
           '-=0.3',
         )
     },
@@ -60,7 +77,6 @@ export default function ComingSoon() {
             si ancora a `#coming-soon svg`, e un wrapper cambierebbe il box.
             Niente cursore da link: un easter egg non si annuncia. */}
         <DropsLogo
-          data-reveal
           onClick={riempi}
           className="mx-auto h-14 w-auto select-none text-tortora/50 [&_.drop]:duration-300 motion-safe:[&_.drop]:transition-[fill]"
         />

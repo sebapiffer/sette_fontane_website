@@ -1,14 +1,16 @@
-import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
+import useReveal from '../hooks/useReveal.js'
+import { POSA } from '../lib/moto.js'
 import Cta from './Cta.jsx'
 import SfondoSezione from './SfondoSezione.jsx'
-import SplitHeading, { DISCESA_PAROLA } from './SplitHeading.jsx'
+import SplitHeading from './SplitHeading.jsx'
 import { territorio } from '../data/content.js'
 
 export default function Territorio() {
-  const ref = useRef(null)
+  // Testi e titolo entrano come nel resto del sito; la foto ha un gesto suo.
+  const ref = useReveal()
 
   useGSAP(
     () => {
@@ -22,8 +24,8 @@ export default function Territorio() {
             clipPath: 'inset(0 0% 0 0)',
             scale: 1.05,
             duration: 1.6,
-            ease: 'power3.out',
-            scrollTrigger: { trigger: ref.current, start: 'top 85%' },
+            ease: POSA,
+            scrollTrigger: { trigger: '#territorio figure', start: 'top 85%' },
           }
         )
         // l'ombra segue la foto che si scopre
@@ -31,29 +33,8 @@ export default function Territorio() {
           scaleX: 0,
           transformOrigin: 'left center',
           duration: 1.6,
-          ease: 'power3.out',
-          scrollTrigger: { trigger: ref.current, start: 'top 85%' },
-        })
-        // Il titolo (h2) è escluso qui: è uno SplitHeading, animato parola
-        // per parola dal tween subito sotto invece che in blocco con gli
-        // altri figli.
-        // opacity e non autoAlpha: `visibility: hidden` toglierebbe la CTA
-        // dal giro di Tab finché non ci si scrolla sopra.
-        gsap.from('.territorio-content > *:not(h2)', {
-          opacity: 0,
-          y: 32,
-          duration: 0.9,
-          ease: 'power2.out',
-          stagger: 0.12,
-          scrollTrigger: { trigger: ref.current, start: 'top 60%' },
-        })
-        gsap.from('.territorio-content .split-word', {
-          yPercent: DISCESA_PAROLA,
-          autoAlpha: 0,
-          duration: 0.8,
-          ease: 'power3.out',
-          stagger: 0.03,
-          scrollTrigger: { trigger: ref.current, start: 'top 60%' },
+          ease: POSA,
+          scrollTrigger: { trigger: '#territorio figure', start: 'top 85%' },
         })
       })
     },
@@ -77,17 +58,18 @@ export default function Territorio() {
 
       <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-7 sm:px-8 md:grid-cols-2 md:gap-20">
         <div className="territorio-content max-md:pr-4">
-          <p className="eyebrow text-moro">{territorio.eyebrow}</p>
+          <p data-reveal className="eyebrow text-moro">{territorio.eyebrow}</p>
           <SplitHeading
             as="h2"
+            data-reveal-words
             className="mt-5 font-display text-[clamp(2rem,4.5vw,3.4rem)] leading-[1.08] text-antracite"
           >
             {territorio.title}
           </SplitHeading>
-          <p className="mt-7 max-w-prose font-prose text-[clamp(1.05rem,1.55vw,1.32rem)] leading-relaxed text-antracite/70">
+          <p data-reveal className="mt-7 max-w-prose font-prose text-[clamp(1.05rem,1.55vw,1.32rem)] leading-relaxed text-antracite/70">
             {territorio.text}
           </p>
-          <div className="mt-10">
+          <div data-reveal className="mt-10">
             <Cta as={Link} to="/scopri-territorio" className="btn-dark">
               {territorio.cta}
             </Cta>

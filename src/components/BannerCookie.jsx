@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
+import { CONGEDO, POSA } from '../lib/moto.js'
 import { useGSAP } from '@gsap/react'
 import { riduciMovimento, quandoPronto } from '../lib/ambiente.js'
 import { CHIAVE_COOKIE, letto, segna } from '../lib/consensi.js'
@@ -36,9 +37,9 @@ export default function BannerCookie() {
       gsap.from(ref.current, {
         autoAlpha: 0,
         y: 28,
-        duration: 0.7,
+        duration: 0.9,
         delay: RITARDO_ENTRATA,
-        ease: 'power2.out',
+        ease: POSA,
       })
     },
     { dependencies: [visibile] }
@@ -48,7 +49,7 @@ export default function BannerCookie() {
     segna(CHIAVE_COOKIE)
     const via = () => setVisibile(false)
     if (riduciMovimento() || !ref.current) return via()
-    gsap.to(ref.current, { autoAlpha: 0, y: 18, duration: 0.45, ease: 'power2.in', onComplete: via })
+    gsap.to(ref.current, { autoAlpha: 0, y: 18, duration: 0.35, ease: CONGEDO, onComplete: via })
   }
 
   if (!visibile) return null

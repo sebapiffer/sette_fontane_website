@@ -1,12 +1,14 @@
+import { POSA } from '../lib/moto.js'
+
 // Le sette gocce del logo Sette Fontane, ridisegnate come SVG vettoriale.
 // Ogni goccia ha classe "drop" per poterle animare singolarmente con GSAP.
 
 // La caduta in formazione delle gocce: preloader (in loop) e apertura della
 // hero DEVONO avere la stessa cadenza — il preloader passa il testimone alla
 // hero e ogni differenza si vedrebbe come uno scatto. Vive qui, accanto alle
-// gocce che anima. (Da spandere in una timeline con ease power2.out.)
+// gocce che anima, curva compresa.
 // La y è in unità del viewBox (~45% dell'altezza del logo), non in px.
-export const CADUTA_GOCCE = { y: -45, autoAlpha: 0, duration: 0.8, stagger: 0.11 }
+export const CADUTA_GOCCE = { y: -45, autoAlpha: 0, duration: 0.8, stagger: 0.11, ease: POSA }
 
 // Geometria presa VERBATIM dal logo vettoriale del cliente
 // (`allegati/Logo_7 FONTANE_completo.pdf`, content stream estratto e ribaltato

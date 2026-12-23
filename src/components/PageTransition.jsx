@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import DropsLogo, { CADUTA_GOCCE } from './DropsLogo.jsx'
 import { riduciMovimento, calaSipario, alzaSipario } from '../lib/ambiente.js'
 import { RottaMostrata } from '../lib/rotta.js'
+import { PASSAGGIO } from '../lib/moto.js'
 
 // Sipario fra una pagina e l'altra, nello stesso linguaggio dell'apertura del
 // sito: il fondo antracite si chiude sulla pagina che si lascia, le sette gocce
@@ -18,9 +19,9 @@ import { RottaMostrata } from '../lib/rotta.js'
 const CHIUSURA = 0.35
 const APERTURA = 0.5
 // Più svelte che nel preloader: lì si aspetta un caricamento, qui no.
-const GOCCE = { ...CADUTA_GOCCE, duration: 0.45, stagger: 0.05, ease: 'power2.out' }
+const GOCCE = { ...CADUTA_GOCCE, duration: 0.55, stagger: 0.05 }
 // Il logo completo resta un istante, o non si farebbe in tempo a leggerlo.
-const POSA = 0.12
+const PAUSA = 0.05
 
 export default function PageTransition({ children }) {
   const location = useLocation()
@@ -55,7 +56,7 @@ export default function PageTransition({ children }) {
       autoAlpha: 0,
       duration: APERTURA,
       delay: ritardo,
-      ease: 'power2.inOut',
+      ease: PASSAGGIO,
       // Le entrate della pagina partono mentre si scopre, non dietro.
       onStart: alzaSipario,
     })
@@ -76,7 +77,7 @@ export default function PageTransition({ children }) {
     moto.current = gsap.to(ref.current, {
       autoAlpha: 1,
       duration: CHIUSURA,
-      ease: 'power2.inOut',
+      ease: PASSAGGIO,
       onComplete: () => setMostrata(ultima.current),
     })
   }, [location])
@@ -89,7 +90,7 @@ export default function PageTransition({ children }) {
     if (riduciMovimento()) return
     attesa.current = requestAnimationFrame(() => {
       attesa.current = requestAnimationFrame(() => {
-        gocce.current.eventCallback('onComplete', () => apri(POSA)).restart()
+        gocce.current.eventCallback('onComplete', () => apri(PAUSA)).restart()
       })
     })
   }, [mostrata.location.pathname])

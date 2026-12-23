@@ -3,6 +3,7 @@ import { useGSAP } from '@gsap/react'
 import useReveal from '../hooks/useReveal.js'
 import { CADUTA_GOCCE } from './DropsLogo.jsx'
 import TitoloCantina from './TitoloCantina.jsx'
+import { POSA } from '../lib/moto.js'
 import { vini } from '../data/content.js'
 
 // Frontespizio del capitolo dei vini: una fascia a tutta larghezza, lunga e
@@ -32,22 +33,21 @@ export default function IntroVini() {
         // origin opposte, così il gesto si apre dal centro.
         gsap.from('.vini-filo', {
           scaleX: 0,
-          duration: 1.1,
-          ease: 'power3.out',
+          duration: 1.3,
+          ease: POSA,
           scrollTrigger: trigger,
         })
         // Il filo di chiusura parte dal centro come i due laterali, ma dopo:
         // prima si apre il titolo, poi si chiude la fascia.
         gsap.from('.vini-chiusura', {
           scaleX: 0,
-          duration: 1.1,
-          ease: 'power3.out',
+          duration: 1.3,
+          ease: POSA,
           delay: 0.35,
           scrollTrigger: trigger,
         })
         gsap.from('.vini-logo .drop', {
           ...CADUTA_GOCCE,
-          ease: 'power2.out',
           delay: 0.25,
           scrollTrigger: trigger,
         })

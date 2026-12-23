@@ -7,6 +7,7 @@ import { site, hero } from '../data/content.js'
 import { quandoInScena, riduciMovimento } from '../lib/ambiente.js'
 import { vaiAllaSezione } from '../lib/scorri.js'
 import { registraZona } from '../lib/sosta.js'
+import { POSA } from '../lib/moto.js'
 
 export default function Hero() {
   const sectionRef = useRef(null)
@@ -22,11 +23,11 @@ export default function Hero() {
         // poi il nome del maso emerge. Parte solo quando il preloader ha
         // finito (`sf:ready`), o si è alzato il sipario se si arriva da
         // un'altra pagina: altrimenti suonerebbe a sipario chiuso.
-        const tl = gsap.timeline({ paused: true, defaults: { ease: 'power2.out' } })
+        const tl = gsap.timeline({ paused: true, defaults: { ease: POSA } })
         tl.from('.drop', { ...CADUTA_GOCCE })
-          .from('.hero-word', { autoAlpha: 0, y: 26, duration: 0.9, stagger: 0.15 }, '-=0.3')
-          .from('.hero-rule', { scaleX: 0, duration: 0.7 }, '-=0.4')
-          .from('.hero-sub', { autoAlpha: 0, duration: 0.8 }, '-=0.3')
+          .from('.hero-word', { autoAlpha: 0, y: 26, duration: 1.2 }, '-=0.5')
+          .from('.hero-rule', { scaleX: 0, duration: 1.1 }, '-=0.8')
+          .from('.hero-sub', { autoAlpha: 0, duration: 1.1 }, '-=0.8')
 
         const annulla = quandoInScena(() => tl.play())
 

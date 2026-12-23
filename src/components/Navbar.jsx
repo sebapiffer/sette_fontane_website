@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import gsap from 'gsap'
+import { CONGEDO, POSA } from '../lib/moto.js'
 import { useGSAP } from '@gsap/react'
 import DropsLogo from './DropsLogo.jsx'
 import Wordmark from './Wordmark.jsx'
@@ -136,7 +137,7 @@ export default function Navbar() {
         gsap.to(menu, {
           autoAlpha: 0,
           duration: 0.2,
-          ease: 'power2.in',
+          ease: CONGEDO,
           overwrite: true,
           onComplete: () => {
             inUscita.current = false
@@ -148,18 +149,18 @@ export default function Navbar() {
       // Riaperto mentre si stava dissolvendo: riprende da dov'è.
       if (inUscita.current) {
         inUscita.current = false
-        gsap.to(menu, { autoAlpha: 1, duration: 0.2, ease: 'power2.out', overwrite: true })
+        gsap.to(menu, { autoAlpha: 1, duration: 0.2, ease: POSA, overwrite: true })
         return
       }
-      gsap.fromTo(menu, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.25, ease: 'power2.out' })
+      gsap.fromTo(menu, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, ease: POSA })
       gsap.fromTo(
         menu.querySelectorAll('.menu-voce'),
         { opacity: 0, y: 16 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.45,
-          ease: 'power3.out',
+          duration: 0.65,
+          ease: POSA,
           stagger: 0.04,
           // il colore a riposo e in hover lo decide il CSS
           clearProps: 'opacity,transform',

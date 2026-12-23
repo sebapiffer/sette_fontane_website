@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
+import { PASSAGGIO, POSA } from '../lib/moto.js'
 import { useGSAP } from '@gsap/react'
 import DropsLogo, { CADUTA_GOCCE } from './DropsLogo.jsx'
 import Wordmark from './Wordmark.jsx'
@@ -71,7 +72,7 @@ export default function VerificaEta() {
       if (!caricato) return
       if (riduciMovimento()) return prendiFuoco()
       entrata.current = gsap
-        .timeline({ defaults: { ease: 'power2.out' }, onComplete: prendiFuoco })
+        .timeline({ defaults: { ease: POSA }, onComplete: prendiFuoco })
         .from('.drop', { ...CADUTA_GOCCE })
         // Le righe salgono MENTRE le gocce cadono, non dopo: in coda alla
         // caduta l'attesa complessiva (loop del preloader + dissolvenza + qui)
@@ -79,7 +80,7 @@ export default function VerificaEta() {
         // per una domanda che è l'unica cosa da fare in quel momento. La
         // cadenza delle gocce resta CADUTA_GOCCE, quella condivisa: cambia solo
         // dove attacca il resto.
-        .from('.eta-riga', { autoAlpha: 0, y: 22, duration: 0.7, stagger: 0.09 }, '-=1.2')
+        .from('.eta-riga', { autoAlpha: 0, y: 22, duration: 0.8, stagger: 0.09 }, '-=1.2')
     },
     { dependencies: [caricato], scope: ref }
   )
@@ -101,9 +102,9 @@ export default function VerificaEta() {
       entrata.current = gsap.from('.eta-riga', {
         autoAlpha: 0,
         y: 16,
-        duration: 0.6,
+        duration: 0.7,
         stagger: 0.09,
-        ease: 'power2.out',
+        ease: POSA,
         onComplete: prendiFuoco,
       })
     },
@@ -117,7 +118,7 @@ export default function VerificaEta() {
     confermaEta()
     const chiudi = () => setVisibile(false)
     if (riduciMovimento() || !ref.current) return chiudi()
-    gsap.to(ref.current, { autoAlpha: 0, duration: 0.6, ease: 'power2.inOut', onComplete: chiudi })
+    gsap.to(ref.current, { autoAlpha: 0, duration: 0.6, ease: PASSAGGIO, onComplete: chiudi })
   }
 
   if (!visibile) return null

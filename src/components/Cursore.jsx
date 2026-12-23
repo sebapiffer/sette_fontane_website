@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
+import { POSA } from '../lib/moto.js'
 import { riduciMovimento } from '../lib/ambiente.js'
 
 // Cursore custom sul modello di kettmeir.com: un pallino tortora che insegue
@@ -78,7 +79,7 @@ export default function Cursore() {
         gsap.set(scena, { x: e.clientX, y: e.clientY })
         px = e.clientX
         py = e.clientY
-        gsap.to(scena, { autoAlpha: 1, duration: 0.35, ease: 'power2.out' })
+        gsap.to(scena, { autoAlpha: 1, duration: 0.35, ease: POSA })
       }
     }
 
@@ -125,7 +126,7 @@ export default function Cursore() {
         backgroundColor: sopra ? 'rgba(164,138,123,0)' : 'rgba(164,138,123,0.85)',
         borderColor: sopra ? 'rgba(164,138,123,0.9)' : 'rgba(164,138,123,0)',
         duration: 0.45,
-        ease: 'power3.out',
+        ease: POSA,
       })
     }
     const onOver = (e) => {
@@ -145,8 +146,8 @@ export default function Cursore() {
 
     // Puntatore fuori dalla finestra: il pallino resterebbe piantato sul
     // bordo, meglio spegnerlo.
-    const spegni = () => gsap.to(scena, { autoAlpha: 0, duration: 0.25 })
-    const riaccendi = () => acceso && gsap.to(scena, { autoAlpha: 1, duration: 0.25 })
+    const spegni = () => gsap.to(scena, { autoAlpha: 0, duration: 0.25, ease: POSA })
+    const riaccendi = () => acceso && gsap.to(scena, { autoAlpha: 1, duration: 0.25, ease: POSA })
 
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mouseover', onOver)
