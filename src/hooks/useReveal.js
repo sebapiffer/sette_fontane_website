@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { SplitText } from 'gsap/SplitText'
 import { quandoInScena } from '../lib/ambiente.js'
+import { registraReveal } from '../lib/sosta.js'
 // La discesa delle parole è la metà mobile del contratto con la maschera di
 // SplitHeading: il numero vive lì, insieme allo sbordo che deve coprire.
 import { DISCESA_PAROLA } from '../components/SplitHeading.jsx'
@@ -18,7 +19,12 @@ import { DISCESA_PAROLA } from '../components/SplitHeading.jsx'
 // far partire un'animazione a tempo che poi corre per conto suo. È la
 // differenza fra "il testo appare quando scrolli" e "il testo sale mentre
 // scrolli": la seconda è quella che dà il passo lento e controllato: chi
-// legge conduce il movimento, e tornando indietro il testo si ritira.
+// legge conduce il movimento.
+//
+// Quando la pagina si FERMA (lib/sosta.js), quello che è già cominciato si
+// completa da solo e resta: niente parole trasparenti né foto mezze coperte
+// sotto gli occhi di chi legge. Solo fra una sosta e l'altra, tornando
+// indietro, il testo si ritira.
 // Lo scrub è morbido (SCRUB secondi di inseguimento) perché la pagina è
 // guidata da Lenis: un aggancio rigido restituirebbe il micro-tremolio della
 // rotellina, con un filo di ritardo la salita resta setosa.
@@ -57,6 +63,36 @@ export default function useReveal() {
           start: `clamp(${INIZIO})`,
           end: `clamp(${FINE})`,
           scrub: SCRUB,
+        })
+
+        // Le entrate ancora agganciate allo scroll, e gli elementi già conclusi:
+        // autoSplit rifà la divisione al resize, e per quelli non deve nascere
+        // una nuova entrata.
+        const agganciati = new Map()
+        const conclusi = new WeakSet()
+        const chiusure = new Set()
+        const aggancia = (el, tween) => {
+          agganciati.set(el, tween)
+          return tween
+        }
+        const annullaSosta = registraReveal((y) => {
+          agganciati.forEach((tween, el) => {
+            const st = tween.scrollTrigger
+            if (!st || y <= st.start) return
+            agganciati.delete(el)
+            conclusi.add(el)
+            // Prima l'inseguimento dello scrub: kill(false, true) lo lascia
+            // vivo, e riporterebbe il testo dov'era.
+            st.getTween()?.kill()
+            st.kill(false, true)
+            const chiusura = gsap.to(tween, {
+              progress: 1,
+              duration: 1.1,
+              ease: 'power2.out',
+              onComplete: () => chiusure.delete(chiusura),
+            })
+            chiusure.add(chiusura)
+          })
         })
 
         // Sopra la piega al montaggio → entrata a tempo; sotto → agganciato
@@ -277,8 +313,9 @@ export default function useReveal() {
         testiAlloScroll.forEach((el) => {
           const daSpezzare = bersagli(el)
           if (daSpezzare) {
-            spezzaEAnima(daSpezzare, variante(el), (v, parti) =>
-              gsap.from(parti, {
+            spezzaEAnima(daSpezzare, variante(el), (v, parti) => {
+              if (conclusi.has(el)) return
+              return aggancia(el, gsap.from(parti, {
                 ...v.da,
                 clearProps: v.pulisci,
                 // Con lo scrub la ease non è una curva nel tempo ma nello
@@ -292,17 +329,17 @@ export default function useReveal() {
                 // non deve pretendere mezzo schermo di scroll per finire.
                 stagger: { each: v.passo, from: 'start' },
                 scrollTrigger: traccia(el),
-              })
-            )
+              }))
+            })
             return
           }
-          gsap.from(el, {
+          aggancia(el, gsap.from(el, {
             opacity: 0,
             y: 40,
             ease: 'power2.out',
             clearProps: 'transform',
             scrollTrigger: traccia(el),
-          })
+          }))
         })
 
         // Titoli spezzati in parole (SplitHeading): ogni parola scivola su da
@@ -344,7 +381,7 @@ export default function useReveal() {
         titoliAlloScroll.forEach((titolo) => {
           const parole = titolo.querySelectorAll('.split-word')
           if (!parole.length) return
-          gsap.from(parole, {
+          aggancia(titolo, gsap.from(parole, {
             yPercent: DISCESA_PAROLA,
             autoAlpha: 0,
             duration: 1,
@@ -354,7 +391,7 @@ export default function useReveal() {
             // corto — le parole si rincorrono, non sfilano una per volta.
             stagger: { each: 0.12, from: ordineTitolo(titolo) },
             scrollTrigger: traccia(titolo),
-          })
+          }))
         })
 
         // Le immagini seguono lo stesso principio, su una corsa più lunga: la
@@ -375,7 +412,7 @@ export default function useReveal() {
         }
 
         immaginiAlloScroll.forEach((img) => {
-          gsap.fromTo(img, dallaTendina, {
+          aggancia(img, gsap.fromTo(img, dallaTendina, {
             ...aTendinaAperta,
             ease: 'power2.out',
             scrollTrigger: {
@@ -383,7 +420,7 @@ export default function useReveal() {
               start: 'clamp(top 95%)',
               end: 'clamp(top 45%)',
             },
-          })
+          }))
         })
 
         // Se il componente si smonta prima di `sf:ready` (cambio rotta a
@@ -393,6 +430,8 @@ export default function useReveal() {
         // resterebbero i <div class="riga"> di una divisione morta.
         return () => {
           annullaPronto()
+          annullaSosta()
+          chiusure.forEach((c) => c.kill())
           splits.forEach((s) => s.revert())
         }
       })

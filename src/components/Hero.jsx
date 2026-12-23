@@ -6,6 +6,7 @@ import Wordmark from './Wordmark.jsx'
 import { site, hero } from '../data/content.js'
 import { quandoInScena, riduciMovimento } from '../lib/ambiente.js'
 import { vaiAllaSezione } from '../lib/scorri.js'
+import { registraZona } from '../lib/sosta.js'
 
 export default function Hero() {
   const sectionRef = useRef(null)
@@ -39,7 +40,7 @@ export default function Hero() {
         // a quel punto contenuto e video sono sfumati e lo sfondo è creta
         // uniforme, identica prima e dopo. I tempi sotto restano relativi a
         // 0–1 sul pin.
-        gsap
+        const dissolvenza = gsap
           .timeline({
             scrollTrigger: {
               trigger: sectionRef.current,
@@ -59,7 +60,21 @@ export default function Hero() {
           .to(sectionRef.current, { backgroundColor: '#A48A7B', ease: 'none', duration: 0.55 }, 0.15)
           .to(sectionRef.current, { backgroundColor: '#F5F1EC', ease: 'none', duration: 0.3 }, 0.7)
 
-        return annulla
+        // A metà pin non si resta: su si torna in cima, giù si prosegue finché
+        // il titolo dell'Azienda è a metà finestra. Non ci si ferma alla fine
+        // del pin (mezza finestra vuota), ma la zona finisce comunque lì, o
+        // risalendo di poco dall'Azienda si verrebbe riportati in cima.
+        const annullaZona = registraZona(() => {
+          const { start, end } = dissolvenza.scrollTrigger
+          const titolo = document.querySelector('#azienda h2').getBoundingClientRect().top
+          const giu = Math.max(end + 2, titolo + window.scrollY - window.innerHeight / 2)
+          return { inizio: start, fine: end, su: start, giu }
+        })
+
+        return () => {
+          annulla()
+          annullaZona()
+        }
       })
     },
     { scope: sectionRef }

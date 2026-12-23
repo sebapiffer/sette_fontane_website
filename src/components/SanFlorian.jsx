@@ -22,6 +22,10 @@ gsap.registerPlugin(CustomEase);
 const CURVA_VOLO = CustomEase.create("volo", "0.5,0,0.12,1");
 const ANDATA = 0.95;
 const RITORNO = 0.8;
+// Quanto si scorre la scheda, in altezze di finestra, prima che la bottiglia
+// lasci il posto alle note: poco meno dello spazio che le separa. Prima di così
+// resterebbe mezzo schermo vuoto senza motivo.
+const SOGLIA_DISSOLVENZA = 0.11;
 
 export default function SanFlorian() {
   const sectionRef = useReveal();
@@ -32,6 +36,8 @@ export default function SanFlorian() {
   const formatoTween = useRef(null);
   // Copia della bottiglia che sta uscendo, durante il cambio formato.
   const uscente = useRef(null);
+  // Scheda scorsa oltre la soglia: bottiglia (sotto lg) e indicatore sono via.
+  const dissolta = useRef(false);
   const chiudiRef = useRef(null);
   const storiaRef = useRef(null);
   // Chi ha aperto lo zoom: alla chiusura il fuoco torna lì.
@@ -53,9 +59,9 @@ export default function SanFlorian() {
     if (formatoTween.current?.isActive()) formatoTween.current.progress(1);
     // Sotto lg, a overlay scorso, la bottiglia è dissolta di proposito: non c'è
     // niente da animare, la nuova si vedrà tornando su.
-    const dissolta =
-      window.innerWidth < BREAKPOINT_LG && overlayRef.current.scrollTop > 0;
-    if (!dissolta && !riduciMovimento()) {
+    const nascosta =
+      window.innerWidth < BREAKPOINT_LG && dissolta.current;
+    if (!nascosta && !riduciMovimento()) {
       const copia = bottleRef.current.cloneNode();
       copia.alt = "";
       copia.decoding = "sync";
@@ -78,9 +84,11 @@ export default function SanFlorian() {
       // finisce mezza fuori schermo.
       gsap.set(bottleRef.current, { clearProps: "transform" });
       overlayRef.current.scrollTop = 0;
+      dissolta.current = false;
     } else {
       // Su mobile lo scroll dell'overlay può aver dissolto la bottiglia:
       // va riportata piena prima di catturare lo stato per il Flip di ritorno.
+      gsap.killTweensOf(bottleRef.current, "opacity");
       gsap.set(bottleRef.current, { clearProps: "opacity,visibility" });
     }
     flipState.current = Flip.getState(bottleRef.current);
@@ -106,19 +114,28 @@ export default function SanFlorian() {
   };
 
   // Sotto lg la bottiglia zoomata resta fissa in alto mentre le note scorrono:
-  // la si dissolve con lo scroll dell'overlay, così non copre mai il testo.
-  // L'indicatore "scorri per approfondire" (fisso al fondo) sfuma allo stesso
-  // modo, su ogni viewport: ha fatto il suo lavoro appena l'utente scorre.
+  // quando stanno per raggiungerla sfuma via, e torna risalendo.
+  // L'indicatore "scorri per approfondire" (fisso al fondo) fa lo stesso su ogni
+  // viewport. A soglia e a tempo, non legata allo scroll: fermandosi a metà
+  // resterebbe una bottiglia semitrasparente sopra le note.
   const onOverlayScroll = (e) => {
     if (!zoomed) return;
-    const progresso = Math.min(e.currentTarget.scrollTop / 260, 1);
-    gsap.set(".sf-scroll-hint", { autoAlpha: 1 - progresso });
-    gsap.set(".sf-scroll-velo", { opacity: 1 - progresso });
-    if (window.innerWidth >= BREAKPOINT_LG) return;
+    const via =
+      e.currentTarget.scrollTop > SOGLIA_DISSOLVENZA * window.innerHeight;
+    if (via === dissolta.current) return;
+    dissolta.current = via;
     // overwrite: un cambio formato ancora in corso riporterebbe la bottiglia
     // piena sopra il testo che scorre.
-    gsap.set(bottleRef.current, { opacity: 1 - progresso, overwrite: "auto" });
-    gsap.set(".sf-piano-zoom", { opacity: 1 - progresso });
+    const tempi = {
+      duration: riduciMovimento() ? 0 : 0.45,
+      ease: "power2.out",
+      overwrite: "auto",
+    };
+    const bottiglia = via && window.innerWidth < BREAKPOINT_LG ? 0 : 1;
+    gsap.to(".sf-scroll-hint", { autoAlpha: via ? 0 : 1, ...tempi });
+    gsap.to(".sf-scroll-velo", { opacity: via ? 0 : 1, ...tempi });
+    gsap.to(bottleRef.current, { opacity: bottiglia, ...tempi });
+    gsap.to(".sf-piano-zoom", { opacity: bottiglia, ...tempi });
   };
 
   // Discesa alla storia dentro l'overlay. Non si lascia fare all'ancora nativa:

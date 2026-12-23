@@ -1,3 +1,4 @@
+import gsap from 'gsap'
 import { getLenis } from './lenis.js'
 import { riduciMovimento } from './ambiente.js'
 
@@ -14,6 +15,8 @@ import { riduciMovimento } from './ambiente.js'
 // punto della richiesta: dalla hero si deve *vedere* scendere fino alla
 // sezione — senza diventare un'attesa.
 const DURATA = 1.6
+// Distingue i movimenti nostri dalla coda della rotella (lib/sosta.js).
+const GUIDATO = { guidato: true }
 
 export function vaiAllaSezione(hash, { immediato = false } = {}) {
   const target = document.querySelector(hash)
@@ -25,10 +28,50 @@ export function vaiAllaSezione(hash, { immediato = false } = {}) {
   // Lenis rimisura la pagina con ritardo: dopo un cambio rotta taglierebbe la
   // destinazione sull'altezza di quella vecchia.
   lenis?.resize()
-  if (lenis) lenis.scrollTo(target, secco ? { immediate: true } : { duration: DURATA })
+  if (lenis) lenis.scrollTo(target, secco ? { immediate: true } : { duration: DURATA, userData: GUIDATO })
   else target.scrollIntoView({ behavior: secco ? 'auto' : 'smooth', block: 'start' })
 
   return true
+}
+
+// Aggancio alla sosta (lib/sosta.js): la pagina, a metà di uno scambio, prosegue
+// da sola fino a `y`. Lenta di proposito: deve sembrare che si posi, non che
+// scatti. Mai `lock`: chi legge deve poterla interrompere.
+const durataPosa = (strada) => gsap.utils.clamp(1.5, 2.1, 1.4 + strada / 850)
+
+// Una curva 0→1 che parte alla velocità `k` che la pagina ha già (in strade per
+// durata) e arriva da ferma. È ciò che toglie lo strappo: una ease qualsiasi
+// frenerebbe di colpo per ripartire, o scatterebbe subito alla velocità massima.
+// Fino a 2,5 è il polinomio di minimo strappo (oltre, supererebbe l'arrivo e
+// tornerebbe indietro); più veloce di così resta solo da rallentare.
+const curvaPosa = (k) =>
+  k > 2.5
+    ? (t) => 1 - (1 - t) ** k
+    : (t) => t ** 3 * (10 - 15 * t + 6 * t * t) + k * (t - 6 * t ** 3 + 8 * t ** 4 - 3 * t ** 5)
+
+export function posaScroll(y) {
+  const lenis = getLenis()
+  if (!lenis) return
+  // Px al secondo della coda di Lenis: insegue la destinazione a `lerp` per
+  // frame da 1/60. Va letta prima di resize(), che la azzera.
+  const inMoto = lenis.isScrolling === 'smooth'
+  const velocita = inMoto ? (lenis.targetScroll - lenis.animatedScroll) * lenis.options.lerp * 60 : 0
+  if (!inMoto) lenis.resize()
+  const strada = y - lenis.animatedScroll
+  if (!strada) return
+  const duration = durataPosa(Math.abs(strada))
+  // Sotto: verso opposto (si torna al bordo), si inverte senza andare lontano.
+  // Sopra: con molto slancio la strada finirebbe tutta nei primi istanti.
+  const k = gsap.utils.clamp(-2, 4, (velocita * duration) / strada)
+  lenis.scrollTo(y, { duration, easing: curvaPosa(k), userData: { guidato: true, posa: true } })
+}
+
+// Ferma solo l'aggancio: ogni altro scroll azzera userData.
+export function interrompiPosa() {
+  const lenis = getLenis()
+  if (lenis?.isScrolling !== 'smooth' || !lenis.userData.posa) return
+  lenis.stop()
+  lenis.start()
 }
 
 // Ritorno secco a una posizione già vista (tasto Indietro).
@@ -49,7 +92,7 @@ export function vaiInCima({ immediato = false } = {}) {
   if (lenis) {
     // force: il salto secco è un cambio pagina e deve riuscire anche a scroll
     // bloccato (tasto Indietro col menu aperto).
-    lenis.scrollTo(0, secco ? { immediate: true, force: true } : { duration: DURATA })
+    lenis.scrollTo(0, secco ? { immediate: true, force: true } : { duration: DURATA, userData: GUIDATO })
     return
   }
   // scroll-behavior: smooth è dichiarato su html (index.css) e si applica

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState } from 'react'
 import gsap from 'gsap'
 import { riduciMovimento } from '../lib/ambiente.js'
+import { registraZona } from '../lib/sosta.js'
 import { sanFlorian, vini } from '../data/content.js'
 
 // Px di scroll, prima dell'aggancio, in cui il titolo si stringe fino alla
@@ -51,7 +52,8 @@ export default function useAggancioCantina({ testata, fascia, burger, pathname }
       return
     }
 
-    const aggiorna = () => {
+    // `distanza`: px all'aggancio. `fine`: px a cui la copia è uscita del tutto.
+    const misura = () => {
       const altezza = testata.current.offsetHeight
       const centro = altezza / 2
       // Il centro della riga nel flusso, letto dalla sezione: il rect della riga
@@ -65,6 +67,11 @@ export default function useAggancioCantina({ testata, fascia, burger, pathname }
       const scrollMassimo = document.documentElement.scrollHeight - window.innerHeight
       const alFondo = fondoCapitolo + window.scrollY - scrollMassimo
       const fine = fondoCapitolo - Math.max(0, alFondo + 24)
+      return { altezza, centro, fondoSezione, distanza, fine }
+    }
+
+    const aggiorna = () => {
+      const { altezza, centro, fondoSezione, distanza, fine } = misura()
 
       // offsetLeft/offsetWidth ignorano i transform: la misura non risente
       // della scala che si sta applicando.
@@ -101,6 +108,16 @@ export default function useAggancioCantina({ testata, fascia, burger, pathname }
     }
 
     aggiorna()
+    // Né a mezz'aria in arrivo né tagliato dal bordo in uscita: fermandosi lì
+    // la pagina prosegue fino a scambio concluso (lib/sosta.js).
+    const annullaArrivo = registraZona(() => {
+      const fine = window.scrollY + misura().distanza
+      return { inizio: fine - AVVICINAMENTO, fine }
+    })
+    const annullaUscita = registraZona(() => {
+      const { altezza, fine } = misura()
+      return { inizio: window.scrollY + fine - altezza, fine: window.scrollY + fine }
+    })
     // Niente requestAnimationFrame: gli eventi scroll arrivano già una volta
     // per frame, e un giro in più farebbe saltare il passaggio di testimone.
     window.addEventListener('scroll', aggiorna, { passive: true })
@@ -110,6 +127,8 @@ export default function useAggancioCantina({ testata, fascia, burger, pathname }
     osservatore.observe(document.body)
     osservatore.observe(riga)
     return () => {
+      annullaArrivo()
+      annullaUscita()
       window.removeEventListener('scroll', aggiorna)
       window.removeEventListener('resize', aggiorna)
       osservatore.disconnect()
