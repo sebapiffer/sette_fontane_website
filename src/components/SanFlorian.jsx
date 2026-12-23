@@ -23,6 +23,50 @@ const RITORNO = 0.8;
 // lasci il posto alle note: poco meno dello spazio che le separa. Prima di così
 // resterebbe mezzo schermo vuoto senza motivo.
 const SOGLIA_DISSOLVENZA = 0.11;
+// Il selettore del formato (sotto lg) se ne va prima: scorrendo con le note
+// finirebbe dietro la base della bottiglia.
+const SOGLIA_FORMATO = 0.04;
+
+// Il selettore del formato, sotto la base della bottiglia: chi sceglie deve
+// vedere il cambio. Si deve notare poco: solo i due nomi e un filo che scivola
+// sotto quello scelto, nel tempo della dissolvenza fra le bottiglie. Da lg è
+// fermo con la bottiglia; sotto lg scorre con le note, che altrimenti gli
+// passerebbero sopra. Le posizioni seguono .bottle-zoom in index.css.
+function SceltaFormato({ format, onScegli }) {
+  const secondo = format.id !== sanFlorian.formats[0].id;
+  return (
+    <div
+      role="group"
+      aria-label={sanFlorian.formato}
+      className="sf-formato absolute left-1/2 top-[calc(58.5svh-2.75rem)] z-10 flex -translate-x-1/2 lg:fixed lg:bottom-[3svh] lg:left-auto lg:right-[20vw] lg:top-auto lg:translate-x-1/2"
+    >
+      {sanFlorian.formats.map((f) => (
+        <button
+          key={f.id}
+          type="button"
+          onClick={() => onScegli(f)}
+          aria-pressed={format.id === f.id}
+          className={`flex h-11 w-36 items-center justify-center gap-2 font-sans text-[0.68rem] uppercase tracking-[0.2em] transition-colors duration-[350ms] ease-passaggio ${
+            format.id === f.id
+              ? "text-offwhite/90"
+              : "text-offwhite/50 hover:text-offwhite/80"
+          }`}
+        >
+          {f.label}
+          <span className="tracking-[0.08em]">{f.volume}</span>
+        </button>
+      ))}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute bottom-1.5 left-0 flex w-36 justify-center transition-transform duration-[350ms] ease-passaggio ${
+          secondo ? "translate-x-full" : ""
+        }`}
+      >
+        <span className="h-px w-8 bg-tortora" />
+      </span>
+    </div>
+  );
+}
 
 export default function SanFlorian() {
   const sectionRef = useReveal();
@@ -36,6 +80,7 @@ export default function SanFlorian() {
   const uscente = useRef(null);
   // Scheda scorsa oltre la soglia: bottiglia (sotto lg) e indicatore sono via.
   const dissolta = useRef(false);
+  const formatoDissolto = useRef(false);
   const chiudiRef = useRef(null);
   const storiaRef = useRef(null);
   // Chi ha aperto lo zoom: alla chiusura il fuoco torna lì.
@@ -66,7 +111,9 @@ export default function SanFlorian() {
     // niente da animare, la nuova si vedrà tornando su.
     const nascosta =
       window.innerWidth < BREAKPOINT_LG && dissolta.current;
-    if (!nascosta && !riduciMovimento()) {
+    // In volo niente copia: resterebbe ferma a mezz'aria.
+    const inVolo = Flip.isFlipping(bottleRef.current);
+    if (!nascosta && !inVolo && !riduciMovimento()) {
       const copia = bottleRef.current.cloneNode();
       copia.alt = "";
       copia.decoding = "sync";
@@ -90,6 +137,7 @@ export default function SanFlorian() {
       gsap.set(bottleRef.current, { clearProps: "transform" });
       overlayRef.current.scrollTop = 0;
       dissolta.current = false;
+      formatoDissolto.current = false;
     } else {
       // Su mobile lo scroll dell'overlay può aver dissolto la bottiglia:
       // va riportata piena prima di catturare lo stato per il Flip di ritorno.
@@ -125,8 +173,20 @@ export default function SanFlorian() {
   // resterebbe una bottiglia semitrasparente sopra le note.
   const onOverlayScroll = (e) => {
     if (!zoomed) return;
-    const via =
-      e.currentTarget.scrollTop > SOGLIA_DISSOLVENZA * window.innerHeight;
+    const scorso = e.currentTarget.scrollTop / window.innerHeight;
+    const formatoVia =
+      scorso > SOGLIA_FORMATO && window.innerWidth < BREAKPOINT_LG;
+    if (formatoVia !== formatoDissolto.current) {
+      formatoDissolto.current = formatoVia;
+      gsap.to(".sf-formato", {
+        autoAlpha: formatoVia ? 0 : 1,
+        duration: riduciMovimento() ? 0 : 0.3,
+        ease: POSA,
+        // pieno: l'entrata può essere ancora in attesa
+        overwrite: true,
+      });
+    }
+    const via = scorso > SOGLIA_DISSOLVENZA;
     if (via === dissolta.current) return;
     dissolta.current = via;
     // overwrite: un cambio formato ancora in corso riporterebbe la bottiglia
@@ -223,6 +283,18 @@ export default function SanFlorian() {
           delay: volo * 0.6,
           overwrite: true,
         });
+        // Il selettore arriva con lei. Solo opacità: la posizione è del CSS.
+        gsap.fromTo(
+          ".sf-formato",
+          { autoAlpha: 0 },
+          {
+            autoAlpha: 1,
+            duration: dur,
+            ease: POSA,
+            delay: volo * 0.6,
+            overwrite: true,
+          },
+        );
         gsap.to(overlayRef.current, {
           autoAlpha: 1,
           duration: dur * 0.5,
@@ -478,6 +550,8 @@ export default function SanFlorian() {
           format={format}
         />
 
+        <SceltaFormato format={format} onScegli={cambiaFormato} />
+
         <div className="mx-auto min-h-full max-w-7xl px-7 pb-20 pt-[61svh] sm:px-8 lg:flex lg:items-center lg:py-24 lg:pr-[42vw] lg:pt-24">
           <div className="max-w-xl">
             <p className="sf-detail eyebrow text-tortora">
@@ -511,29 +585,10 @@ export default function SanFlorian() {
               ))}
             </dl>
 
-            <div className="sf-detail mt-10 flex flex-wrap items-center gap-3">
-              <span className="eyebrow mr-2 text-offwhite/50">Formato</span>
-              {sanFlorian.formats.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => cambiaFormato(f)}
-                  aria-pressed={format.id === f.id}
-                  className={`btn !px-6 !py-2.5 ${
-                    format.id === f.id
-                      ? "border-sabbia bg-sabbia text-antracite"
-                      : "border-offwhite/25 text-offwhite/70 hover:border-offwhite/60 hover:text-offwhite"
-                  }`}
-                >
-                  {f.label} {f.volume}
-                </button>
-              ))}
-            </div>
-
             {/* Richiesta d'acquisto: non si vende online, si concorda per
                 e-mail — il mailto arriva già compilato col formato scelto
-                qui sopra (cambia con il selettore). */}
-            <div className="sf-detail mt-8">
+                nel selettore sotto la bottiglia. */}
+            <div className="sf-detail mt-10">
               <Cta href={mailtoAcquisto} className="btn-light">
                 {sanFlorian.acquisto.etichetta}
               </Cta>

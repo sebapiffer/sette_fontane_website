@@ -218,6 +218,7 @@ export const sanFlorian = {
   background: {
     src: asset('/img/sfondo-vigna-valle-bn.webp'),
   },
+  formato: 'Formato della bottiglia',
   formats: [
     {
       id: 'renana',
