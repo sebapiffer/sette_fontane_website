@@ -23,7 +23,8 @@ export default function Azienda() {
       </SfondoSezione>
 
       <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-7 sm:px-8 md:grid-cols-2 md:gap-20">
-        <div>
+        {/* max-md:pr-4: il margine in cui, su telefono, scende il viticcio */}
+        <div className="max-md:pr-4">
           <p data-reveal className="eyebrow text-moro">
             {azienda.eyebrow}
           </p>

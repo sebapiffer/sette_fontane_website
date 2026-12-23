@@ -5,7 +5,7 @@ import { riduciMovimento, quandoPronto, BREAKPOINT_MD, BREAKPOINT_LG } from '../
 
 // Un viticcio stilizzato: una sola linea sottile color tortora (il colore del
 // logo) che nasce sotto la hero e si intreccia con i contenuti: passa DIETRO
-// gli elementi che dichiarano z-10 (foto del maso, pulsante "Conoscici",
+// gli elementi che dichiarano z-10 (foto del maso, i due ritratti, "Conoscici",
 // panorama del territorio, bottiglia) e DAVANTI al resto, senza mai toccare
 // il testo. Termina sulla prima goccia del logo di "Coming soon".
 //
@@ -38,7 +38,7 @@ import { riduciMovimento, quandoPronto, BREAKPOINT_MD, BREAKPOINT_LG } from '../
 //      pagina dei nodi principali: coordinate assolute prodotte da
 //      `p(ancora, fx, fy, …)`, frazioni del rettangolo di un elemento reale
 //      (di norma la stessa ancora del nodo d'innesto) — non più offset
-//      locali rispetto alla tangente. I rami sono POCHI ma AMPI: vivono solo
+//      locali rispetto alla tangente. I rami sono CORTI e lisci: vivono solo
 //      negli spazi larghi, così abbracciano il layout con eleganza senza
 //      toccare il testo né sovrapporsi. Un ramo può ancora BIFORCARSI
 //      (`figli`): ogni figlio innesta tangente a un punto interno del gambo
@@ -62,10 +62,9 @@ import { riduciMovimento, quandoPronto, BREAKPOINT_MD, BREAKPOINT_LG } from '../
 //      stroke, nessun riempimento): il suo punto di attacco (il picciolo, non
 //      il centro della forma) è ancorato ESATTAMENTE sulla punta del
 //      ramoscello, poi ruotata così che l'asse picciolo→punta prosegua la
-//      tangente lì — la foglia continua il moto del ramoscello. Poche (3 su
-//      desktop, 2 su mobile), sempre nei vuoti TRA una sezione e la
-//      successiva — mai sui nodi che già hanno un `asola` o un `ramo` — con
-//      lato/scala/rotazione diversi da foglia a foglia per un effetto
+//      tangente lì — la foglia continua il moto del ramoscello. Anche un
+//      ramo o un suo figlio può finire in una `foglia` (vedi generaRamo).
+//      Lato/scala/rotazione cambiano da foglia a foglia per un effetto
 //      organico, non un timbro ripetuto.
 //
 // Due configurazioni: desktop (≥ lg, due colonne) e mobile (< md, colonna
@@ -83,6 +82,15 @@ const arrotonda = (n) => Math.round(n * 10) / 10
 const normalizza = (x, y) => {
   const l = Math.hypot(x, y) || 1
   return { x: x / l, y: y / l }
+}
+
+// Tangente ESATTA della Catmull-Rom centripeta in `q`, dati i punti vicini: la
+// somma dei due versori, non la corda prima→dopo. Con spaziature irregolari le
+// due divergono, e un ramo innestato sulla corda si stacca con un gomito.
+const tangenteSpline = (prima, q, dopo) => {
+  const a = prima ? normalizza(q.x - prima.x, q.y - prima.y) : { x: 0, y: 0 }
+  const b = dopo ? normalizza(dopo.x - q.x, dopo.y - q.y) : { x: 0, y: 0 }
+  return normalizza(a.x + b.x, a.y + b.y)
 }
 
 const ruota = (v, angolo) => {
@@ -322,6 +330,31 @@ function puntoLocale(innesto, tangente, lato, u, v) {
   }
 }
 
+// L'arco di un ramo: parte tangente alla linea, piega sempre dalla stessa parte
+// e si distende verso la punta. Una curva senza flessi è ciò che distingue un
+// tralcio da un tratto fatto a mano, quindi il ramo non si disegna punto per
+// punto: `angolo` (gradi) è quanto la corda si scosta dalla direzione della
+// linea, `lunghezza` è la corda in px.
+const PASSI_ARCO = 8
+function puntiArco(innesto, tangente, { lato = 'destra', lunghezza, angolo = 32 }) {
+  const a = ((lato === 'destra' ? 1 : -1) * angolo * Math.PI) / 180
+  const corda = ruota(tangente, a)
+  const uscita = ruota(corda, a * 0.65)
+  const m = lunghezza * 0.36
+  const fine = { x: innesto.x + corda.x * lunghezza, y: innesto.y + corda.y * lunghezza }
+  return Array.from({ length: PASSI_ARCO }, (_, k) =>
+    puntoCubica(
+      innesto,
+      innesto.x + tangente.x * m,
+      innesto.y + tangente.y * m,
+      fine.x - uscita.x * m,
+      fine.y - uscita.y * m,
+      fine,
+      (k + 1) / PASSI_ARCO
+    )
+  )
+}
+
 // Ramo secondario: una semplice BIFORCAZIONE della spline principale, non
 // più una curva parametrica. Nasce dal punto d'innesto TANGENTE alla linea
 // madre (o al gambo padre, per i sotto-rami) — stessa saldatura C1 usata
@@ -360,8 +393,17 @@ function puntoLocale(innesto, tangente, lato, u, v) {
 // Funziona su qualunque ramo, compresi i `figli` (sotto-rami
 // secondari/terziari), perché passano per questa stessa funzione,
 // ricorsivamente.
-function generaRamo(innesto, tangente, opzioni, ritardo = 0) {
-  const { lato = 'destra', punti = [], figli = [], ricciolo } = opzioni
+//
+// Con `foglia: {scala, rotazione}` il ramo (o un figlio) finisce invece in una
+// foglia, agganciata col picciolo alla punta e disegnata quando il ramo la
+// raggiunge. `livello` è la profondità: i figli hanno il tratto più sottile.
+//
+// Un ramo si descrive in due modi: con `punti` ancorati alla pagina, oppure —
+// la norma — con `{lato, lunghezza, angolo}`: un arco solo (vedi puntiArco),
+// corto e senza ripensamenti. `da` dei figli è allora in ottavi dell'arco.
+function generaRamo(innesto, tangente, opzioni, ritardo = 0, livello = 0) {
+  const { lato = 'destra', figli = [], ricciolo, foglia, altezzaFoglia } = opzioni
+  const punti = opzioni.punti ?? puntiArco(innesto, tangente, opzioni)
   const gambo = [{ x: innesto.x, y: innesto.y }, ...punti]
   let coda = []
   if (ricciolo) {
@@ -373,7 +415,19 @@ function generaRamo(innesto, tangente, opzioni, ritardo = 0) {
     coda = puntiRiccioloInduttore(ultimo, direzioneUscita, ricciolo.spire, ricciolo.lato ?? lato)
   }
   const d = `M ${arrotonda(innesto.x)} ${arrotonda(innesto.y)}${splineSegmento([...gambo, ...coda], tangente, null)}`
-  const paths = [{ d, inizio: innesto, ritardo }]
+  const paths = [
+    { d, inizio: innesto, ritardo, livello, da: innesto, a: [...gambo, ...coda].at(-1) },
+  ]
+  if (foglia) {
+    const punta = gambo[gambo.length - 1]
+    const prima = gambo[gambo.length - 2] ?? { x: punta.x - tangente.x, y: punta.y - tangente.y }
+    paths[0].foglia = generaFoglia(punta, normalizza(punta.x - prima.x, punta.y - prima.y), {
+      scala: 1,
+      rotazione: 0,
+      altezza: altezzaFoglia,
+      ...foglia,
+    })
+  }
   // Lunghezze cumulate della spezzata del ramo: bastano a dire A CHE PUNTO
   // del proprio disegno il ramo padre arriva sull'innesto di ogni figlio
   // (la spline ci passa dentro, quindi la spezzata la approssima bene).
@@ -388,15 +442,19 @@ function generaRamo(innesto, tangente, opzioni, ritardo = 0) {
   for (const figlio of figli) {
     const idx = Math.min(gambo.length - 1, Math.max(0, figlio.da ?? gambo.length - 1))
     const punto = gambo[idx]
-    const prima = gambo[Math.max(idx - 1, 0)]
-    const dopo = gambo[Math.min(idx + 1, gambo.length - 1)]
-    const tang = normalizza(dopo.x - prima.x, dopo.y - prima.y)
+    const tang = idx === 0 ? tangente : tangenteSpline(percorsoRamo[idx - 1], punto, percorsoRamo[idx + 1])
     // Il figlio non parte con il padre: parte quando il TRATTO del padre gli
     // arriva addosso, cioè dopo la frazione `u` della durata di disegno del
     // padre. I ritardi si sommano lungo la ricorsione, così un terziario
     // aspetta il secondario che aspetta la linea madre.
     const u = cumulate[idx] / totale
-    const figliPaths = generaRamo(punto, tang, figlio, ritardo + u * DURATA_RAMO)
+    const figliPaths = generaRamo(
+      punto,
+      tang,
+      { altezzaFoglia, ...figlio },
+      ritardo + u * DURATA_RAMO,
+      livello + 1
+    )
     // La frazione di comparsa si misura sempre sulla linea madre, e i figli
     // non la toccano: il loro innesto sta sul padre, non sulla madre, e
     // cercarne il punto più vicino sulla madre darebbe un istante a caso.
@@ -525,9 +583,23 @@ function generaViticcio(nodi, { ramo: opzioniRamo = {}, foglia: opzioniFoglia = 
   for (let i = 0; i < nodi.length; i++) {
     const nodo = nodi[i]
     if (i > 0) percorso.push({ x: nodo.x, y: nodo.y })
-    if (nodo.ramo) rami.push(...generaRamo(nodo, marcia(i), { ...opzioniRamo, ...nodo.ramo }))
+    // l'innesto segue la tangente vera della linea; il punto precedente è
+    // quello del percorso (dopo un'asola è la sua uscita, non il nodo)
+    const tangente = tangenteSpline(percorso[percorso.length - 2], nodo, nodi[i + 1])
+    // un nodo può portare più rami (array), per esempio uno sotto e uno sopra
+    for (const ramo of [nodo.ramo ?? []].flat()) {
+      const paths = generaRamo(nodo, tangente, {
+        altezzaFoglia: opzioniFoglia.altezza,
+        ...opzioniRamo,
+        ...ramo,
+      }).map((r) => ({ ...r, sopra: ramo.sopra }))
+      rami.push(...paths)
+      for (const r of paths) {
+        if (r.foglia) foglie.push({ ...r.foglia, innesto: r.inizio, ritardo: r.ritardo })
+      }
+    }
     if (nodo.foglia) {
-      const { stelo, foglia } = generaRamoscello(nodo, marcia(i), { ...opzioniFoglia, ...nodo.foglia })
+      const { stelo, foglia } = generaRamoscello(nodo, tangente, { ...opzioniFoglia, ...nodo.foglia })
       rami.push({ d: stelo, inizio: nodo })
       // la foglia sta in punta al ramoscello: compare quando il ramoscello
       // l'ha raggiunta, non quando la linea madre passa sull'innesto
@@ -553,12 +625,22 @@ function generaViticcio(nodi, { ramo: opzioniRamo = {}, foglia: opzioniFoglia = 
     }
     return Math.round((migliore / (lunghezza || 1)) * 10000) / 10000
   }
+  // il nodo a cui il giro della bottiglia è compiuto (vedi `anticipa`)
+  const giro = nodi.find((n) => n.giroCompiuto)
   return {
+    giro: giro ? frazione(giro) : null,
     mainBranch: d,
-    subBranches: rami.map((r) => ({ d: r.d, progresso: frazione(r.inizio) + (r.ritardo || 0) })),
-    leaves: foglie.map(({ innesto, ...f }) => ({
+    subBranches: rami.map((r) => ({
+      d: r.d,
+      livello: r.livello || 0,
+      sopra: r.sopra,
+      // estremi della sfumatura; assenti dove in punta c'è una foglia
+      sfuma: r.a && !r.foglia ? { da: r.da, a: r.a } : null,
+      progresso: frazione(r.inizio) + (r.ritardo || 0),
+    })),
+    leaves: foglie.map(({ innesto, ritardo = 0, ...f }) => ({
       ...f,
-      progresso: frazione(innesto) + DURATA_RAMO,
+      progresso: frazione(innesto) + ritardo + DURATA_RAMO,
     })),
   }
 }
@@ -621,141 +703,225 @@ const CONFIGURAZIONI = [
     // il disegno (misurata a 1440×900: 434–916 px dal bordo alto), quindi il
     // valore di default va bene. Vedi la nota sul mobile.
     corsa: CORSA_PREDEFINITA,
-    spessoreLinea: 3.5,
-    spessoreRamo: 2.5,
+    spessoreLinea: 3,
+    spessoreRamo: 2,
+    spessoreFoglia: 1.4,
     foglia: { altezza: 46, lunghezza: 40 },
-    // Pochi rami, AMPI: si staccano subito dalla linea (svolta) verso lo
-    // spazio aperto, proseguono dritti per un lungo tratto e solo alla fine si
-    // arricciano. Vivono dove, divergendo, trovano vuoto o il bordo esterno di
-    // una foto da costeggiare (visibili, mai nascosti dietro l'immagine z-10),
-    // senza toccare testo né sovrapporsi alla linea. Tarati con collisioni.mjs.
-    nodi: ({ p, avvolgi, area }) => [
-      p(area, 0.5, 0, { foglia: { lato: 'destra', scala: 1.6, rotazione: -10 }}),
-      // scavalca la foto del maso ed entra nel canale alla sua sinistra
-      p('#azienda figure', 0.27, 0, { dy: -49 }),
-      p('#azienda figure', 0.46, 0.085),
-      p('#azienda figure', 1.214, 0.471),
-      p('#azienda figure', -0.083, 0.637),
-      // dall'angolo basso-sinistra della foto un ramo diverge nel vuoto sotto
-      p('#azienda figure', -0.102, 0.948, {
-        ramo: {
-          lato: 'sinistra',
-          punti: [
-            p('#azienda figure', -0.0079, 1.0892),
-            p('#azienda figure', 0.2707, 1.0451),
-          ],
-          // bobina a induttore che si apre leggermente a ventaglio: ogni
-          // spira più stretta ruota di qualche grado rispetto alla precedente
-          ricciolo: {
-            spire: [{ ampiezza: 19 }, { ampiezza: 16, inclinazione: -24 }, { ampiezza: 14, inclinazione: -24 }],
-          },
-        },
-      }),
-      // ampia ansa a sinistra tra Azienda e Chi Siamo: il ramo più grande si
-      // apre nel vuoto dell'ansa, con una biforcazione; nel vuoto appena sopra
-      // una foglia segna il passaggio tra le due sezioni
-      p('#chi-siamo', 0.3, -0.01, { foglia: { lato: 'destra', scala: 1.75, rotazione: 8 } }),
-      p('#chi-siamo', 0.18, 0.048),
-      p('#chi-siamo', 0.118, 0.123),
-      p('#chi-siamo', 0.236, 0.219),
-      // esce dall'angolo alto-destra del primo ritratto e ridiscende nel
-      // canale (il gap tra le due colonne), senza mai entrare nel secondo
-      // ritratto: resta sul margine sinistro, fuori dalla foto
-      p('#chi-siamo figure', 0.89, 0.03),
-      p('#chi-siamo figure', 1.12, 0.05, {}, 1),
-      p('#chi-siamo figure', 1, 0.7, {}, 1),
-      p('#chi-siamo figure', -0.1, 0.65, {}, 1),
-      p('#chi-siamo figure', -0.139, 0.82, { asola: { raggio: 24, lato: 'sinistra' } }, 1),
-      // giro completo attorno all'estremità destra del pulsante "Conoscici"
-      p('#chi-siamo .btn-light', 0.598, -1.29),
-            p('#chi-siamo .btn-light', 1.2, 0.29),
-      // scavalca il panorama del territorio e scende nel canale a sinistra;
-      // un'altra foglia nel vuoto tra Chi Siamo e Territorio, lato opposto
-      // alla precedente per varietà
-      p('#territorio figure', -0.117, -0.27, { foglia: { lato: 'destra', scala: 1.7, rotazione: -15 } }),
-      p('#territorio figure', 0.693, -0.066),
-      p('#territorio figure', 0.305, 0.138),
-      p('#territorio figure', 0, 0.372),
-      p('#territorio figure', -0.027, 0.468),
-      p('#territorio figure', -0.014, 0.561),
-      p('#territorio figure', -0.083, 0.774),
+    // Il viticcio accompagna la pagina, non la decora: la linea passa dietro
+    // foto e bottiglia e lascia, alternando i lati, rami corti a un solo arco.
+    // I riccioli stanno solo al ramo della bottiglia, le foglie sono poche e
+    // piccole. Riccioli e foglie a ogni ramo sono stati provati e tolti: il
+    // tralcio diventava un disegno sopra la pagina.
+    nodi: ({ p, r, area }) => {
+      const davide = r('#chi-siamo .ritratto', 0)
+      const andrea = r('#chi-siamo .ritratto', 1)
+      const bordoAndrea = andrea.x + andrea.w
+      const margineDx = { x: bordoAndrea, y: andrea.y, w: area.w - bordoAndrea, h: andrea.h }
+      const maso = r('#azienda figure')
+      const lungoMaso = { x: maso.x + maso.w, y: maso.y, w: area.w - maso.x - maso.w, h: maso.h }
+      // a 1024 px accanto ai ritratti restano strisce di ~70 px
+      const ampio = margineDx.w > 150
 
-      // dall'angolo basso-sinistra del panorama un ramo diverge nel vuoto sotto
-      p('#territorio figure', -0.083, 0.88, {
-        ramo: {
-          lato: 'destra',
-          punti: [
-            p('#territorio figure', -0.1018, 0.9426),
-            p('#territorio figure', -0.3225, 1.006),
-          ],
-          // tre spire che si stringono, aprendosi appena a ventaglio
-          ricciolo: {
-            spire: [{ ampiezza: 19 }, { ampiezza: 16, inclinazione: -4 }, { ampiezza: 14, inclinazione: -4 }],
-          },
-        },
-      }),
-      // Attraversa la fascia "I nostri vini" nel canale libero a destra del
-      // titolo: i nodi sono ancorati al filo destro (indice 1) proprio perché
-      // quel filo È il canale — nasce dove il titolo finisce e arriva al
-      // bordo, quindi la linea resta larga dal testo a ogni larghezza senza
-      // ritarature. Attraversa il filo: è una decorazione, l'intreccio ci sta.
-      p('.vini-filo', 0.12, 0, { dy: -78 }, 1),
-      p('.vini-filo', 0.22, 0, {}, 1),
-      p('.vini-filo', 0.1, 0, { dy: 78 }, 1),
-      // aggira la bottiglia: entra da sinistra, le gira dietro e riemerge.
-      // Nel vuoto scuro a destra della bottiglia il ramo più elaborato.
-      // Il nodo d'ingresso è sceso da -0.199 a -0.02: la fascia costringe la
-      // linea nel canale a destra fino a 18 px sopra il vecchio ingresso, e
-      // rientrare a sinistra in quello spazio era un gomito. Più in basso, la
-      // rientranza torna una curva.
-      p('.sf-bottle', -1.02, -0.02),
-      p('.sf-bottle', -0.29, 0.267),
-      p('.sf-bottle', -0.14, 0.482, { asola: { raggio: 27, lato: 'sinistra' } }),
-      p('.sf-bottle', 0.5, 0.643),
-      p('.sf-bottle', 1.05, 0.755),
-      p('.sf-bottle', 1.51, 0.894),
-      p('.sf-bottle', 0.93, 1.038),
-      // sotto la bottiglia, dove la linea se ne va netta verso ComingSoon, un
-      // ramo ampio diverge nel vuoto e si biforca — senza intrecci con la linea
-      p('.sf-bottle', -0.6, 1.163, {
-        ramo: {
-          lato: 'destra',
-          punti: [
-            p('.sf-bottle', -0.7612, 1.1016),
-            p('.sf-bottle', -1.0246, 1.0303),
-            p('.sf-bottle', -1.2594, 0.9565),
-          ],
-          ricciolo: {
-            spire: [
-              { ampiezza: 18, spaziatura: 20 },
-              { ampiezza: 15, spaziatura: 25 },
-              { ampiezza: 12, spaziatura: 25 },
-            ],
-          },
-          figli: [
+      return [
+        p(area, 0.5, 0, { ramo: { lato: 'destra', lunghezza: 95, angolo: 30 } }),
+        // scavalca la foto del maso
+        p('#azienda figure', 0.27, 0, {
+          dy: -49,
+          ramo: [
             {
               lato: 'sinistra',
-              da: 2,
-              punti: [
-                p('.sf-bottle', -1.2188, 1.0532),
-                p('.sf-bottle', -1.4482, 1.0742),
-              ],
-              // il ricciolo funziona anche su un sotto-ramo (secondario):
-              // qui spire più larghe e più distanziate del solito
+              lunghezza: 165,
+              angolo: 30,
+              figli: [{ da: 3, lato: 'sinistra', lunghezza: 60, angolo: 26 }],
+            },
+            {
+              sopra: 'chiaro',
+              lato: 'destra',
+              lunghezza: 290,
+              angolo: 26,
+              figli: [{ da: 4, lato: 'sinistra', lunghezza: 130, angolo: 26 }],
             },
           ],
-        },
-      }),
-      // planata finale sulla prima goccia del logo di Coming soon; ultima
-      // foglia nel vuoto tra San Florian e Coming soon, la più grande delle tre
-      p('#coming-soon svg', 1.04, -2.41, { foglia: { lato: 'destra', scala: 1.3, rotazione: 20 } }),
-      p('#coming-soon svg', 0.47, -1.7),
-      p('#coming-soon svg', 0.23, -1.21, { asola: { raggio: 17, lato: 'destra' } }),
-      p('#coming-soon svg', 0.5, -0.1
-
-        
-      ),
-    ],
+        }),
+        p('#azienda figure', 0.46, 0.085),
+        // sporge a destra della foto restando nella pagina
+        p(lungoMaso, 0.45, 0.43),
+        p(lungoMaso, 0.45, 0.51, {
+          ramo: { sopra: 'chiaro', lato: 'sinistra', lunghezza: 190, angolo: 24 },
+        }),
+        p('#azienda figure', -0.083, 0.637),
+        p('#azienda figure', -0.102, 0.948, {
+          ramo: {
+            lato: 'sinistra',
+            lunghezza: 175,
+            angolo: 42,
+            figli: [{ da: 3, lato: 'destra', lunghezza: 70, angolo: 24 }],
+          },
+        }),
+        // ampia ansa a sinistra tra Azienda e Chi Siamo
+        p('#chi-siamo', 0.3, -0.01, {
+          foglia: { lato: 'destra', scala: 1, rotazione: 8 },
+          ramo: { lato: 'sinistra', lunghezza: 115, angolo: 30 },
+        }),
+        p('#chi-siamo', 0.18, 0.048, {
+          ramo: { lato: 'destra', lunghezza: 100, angolo: 26 },
+        }),
+        // dal fondo dell'ansa il ramo più lungo scende nel margine di Davide
+        p('#chi-siamo', 0.118, 0.123, {
+          ramo: {
+            lato: 'destra',
+            lunghezza: ampio ? 270 : 150,
+            angolo: ampio ? 14 : 18,
+            figli: ampio
+              ? [
+                  { da: 3, lato: 'sinistra', lunghezza: 130, angolo: 24 },
+                  { da: 5, lato: 'destra', lunghezza: 70, angolo: 28 },
+                ]
+              : [],
+          },
+        }),
+        // il ramo sulla foto solo se cade di lato alla testa di Davide: sulle
+        // finestre strette le finirebbe sopra, sulle larghe fuori dalla foto
+        p('#chi-siamo', 0.236, 0.219, {
+          ramo:
+            0.236 * area.w > davide.x && 0.236 * area.w < davide.x + davide.w * 0.18
+              ? { sopra: 'chiaro', lato: 'destra', lunghezza: 150, angolo: 56 }
+              : undefined,
+        }),
+        // passa dietro la testata dei due ritratti e riemerge a destra di Andrea
+        p('#chi-siamo .ritratto', 0.6, 0.03),
+        p('#chi-siamo .ritratto', 0.5, 0.05, {}, 1),
+        p(margineDx, ampio ? 52 / margineDx.w : 0.45, 0.22, {
+          ramo: ampio
+            ? {
+                lato: 'sinistra',
+                lunghezza: 150,
+                angolo: 26,
+                figli: [{ da: 3, lato: 'destra', lunghezza: 110, angolo: 30 }],
+              }
+            : undefined,
+        }),
+        p(margineDx, ampio ? 52 / margineDx.w : 0.45, 0.56, {
+          ramo: [
+            ...(ampio ? [{ lato: 'sinistra', lunghezza: 95, angolo: 30 }] : []),
+            { sopra: 'chiaro', lato: 'destra', lunghezza: 160, angolo: 30 },
+          ],
+        }),
+        // rientra dietro Andrea ed esce nel canale: mai fra foto e didascalia
+        p('#chi-siamo .ritratto', 0.75, 0.86, {}, 1),
+        p('#chi-siamo .ritratto', 0.1, 0.84, {}, 1),
+        p('#chi-siamo figure', -0.139, 0.82, {}, 1),
+        p('#chi-siamo .btn-light', 0.598, -1.29),
+        // svolta dietro "Conoscici"
+        p('#chi-siamo .btn-light', 1.2, 0.29, {
+          ramo: {
+            lato: 'sinistra',
+            lunghezza: 210,
+            angolo: 50,
+            figli: [{ da: 5, lato: 'destra', lunghezza: 70, angolo: 28 }],
+          },
+        }),
+        p('#territorio figure', -0.117, -0.27, {
+          ramo: {
+            lato: 'destra',
+            lunghezza: 170,
+            angolo: 42,
+            foglia: { scala: 0.95, rotazione: 10 },
+            figli: [{ da: 4, lato: 'sinistra', lunghezza: 75, angolo: 28 }],
+          },
+        }),
+        p('#territorio figure', 0.693, -0.066, {
+          ramo: {
+            sopra: 'scuro',
+            lato: 'destra',
+            lunghezza: 270,
+            angolo: 20,
+            figli: [{ da: 4, lato: 'sinistra', lunghezza: 120, angolo: 26 }],
+          },
+        }),
+        p('#territorio figure', 0.305, 0.138),
+        p('#territorio figure', 0, 0.372),
+        p('#territorio figure', -0.027, 0.468, {
+          ramo: { lato: 'destra', lunghezza: 85, angolo: 14 },
+        }),
+        p('#territorio figure', -0.014, 0.561),
+        p('#territorio figure', -0.083, 0.774),
+        p('#territorio figure', -0.083, 0.88, {
+          ramo: [
+            {
+              lato: 'destra',
+              lunghezza: 180,
+              angolo: 48,
+              figli: [{ da: 3, lato: 'sinistra', lunghezza: 65, angolo: 24 }],
+            },
+            { sopra: 'chiaro', lato: 'sinistra', lunghezza: 220, angolo: 58 },
+          ],
+        }),
+        // riemerge da sotto il panorama
+        p('#territorio figure', 0.345, 1.086, {
+          ramo: { lato: 'sinistra', lunghezza: 150, angolo: 38 },
+        }),
+        // Attraversa la fascia "La nostra cantina" nel canale libero a destra
+        // del titolo: i nodi sono ancorati al filo destro (indice 1) proprio
+        // perché quel filo È il canale — nasce dove il titolo finisce e arriva
+        // al bordo, quindi la linea entra ed esce larga dal titolo a ogni
+        // larghezza. La fascia è z-10: il passaggio avviene dietro.
+        p('.vini-filo', 0.12, 0, { dy: -78 }, 1),
+        p('.vini-filo', 0.22, 0, {}, 1),
+        p('.vini-filo', 0.1, 0, { dy: 78 }, 1),
+        // L'innesto sta dove la linea piega già in giù: più in alto corre quasi
+        // orizzontale e il ramo le resterebbe incollato.
+        p('.sf-bottle', -0.85, -0.09, {
+          ramo: {
+            lato: 'destra',
+            lunghezza: 220,
+            angolo: 34,
+            figli: [{ da: 3, lato: 'sinistra', lunghezza: 95, angolo: 28 }],
+          },
+        }),
+        // aggira la bottiglia: entra da sinistra, le gira dietro e riemerge
+        p('.sf-bottle', -1.02, -0.02),
+        p('.sf-bottle', -0.29, 0.267),
+        p('.sf-bottle', -0.14, 0.482, { asola: { raggio: 27, lato: 'sinistra' } }),
+        p('.sf-bottle', 0.5, 0.643),
+        p('.sf-bottle', 1.05, 0.755),
+        p('.sf-bottle', 1.51, 0.894, {
+          ramo: { lato: 'sinistra', lunghezza: 85, angolo: 42 },
+        }),
+        p('.sf-bottle', 0.93, 1.038),
+        // sotto la bottiglia un ramo ampio diverge nel vuoto e si biforca:
+        // l'unico con i riccioli
+        p('.sf-bottle', -0.6, 1.163, {
+          giroCompiuto: true,
+          ramo: {
+            punti: [
+              p('.sf-bottle', -0.7612, 1.1016),
+              p('.sf-bottle', -1.0246, 1.0303),
+              p('.sf-bottle', -1.2594, 0.9565),
+            ],
+            ricciolo: {
+              spire: [
+                { ampiezza: 18, spaziatura: 20 },
+                { ampiezza: 15, spaziatura: 25 },
+                { ampiezza: 12, spaziatura: 25 },
+              ],
+            },
+            figli: [
+              {
+                da: 2,
+                punti: [p('.sf-bottle', -1.2188, 1.0532), p('.sf-bottle', -1.4482, 1.0742)],
+              },
+            ],
+          },
+        }),
+        // planata finale sulla prima goccia del logo di Coming soon
+        p('#coming-soon svg', 1.04, -2.41, { foglia: { lato: 'destra', scala: 1, rotazione: 20 } }),
+        p('#coming-soon svg', 0.47, -1.7, {
+          ramo: { lato: 'sinistra', lunghezza: 95, angolo: 40 },
+        }),
+        p('#coming-soon svg', 0.5, -0.1),
+      ]
+    },
   },
   {
     // mobile < md: colonna singola, la linea serpeggia lungo i margini
@@ -770,107 +936,165 @@ const CONFIGURAZIONI = [
     // rallenta rispetto allo scroll e la punta risale dentro la finestra,
     // arrivando sul logo di Coming soon quando è già bene in vista.
     corsa: { inizio: 'top 75%', fine: 'bottom 25%' },
-    spessoreLinea: 2.5,
-    spessoreRamo: 1.75,
-    foglia: { altezza: 30, lunghezza: 28 },
-    // Su mobile lo spazio è pochissimo: niente rami verso il margine (px-7 ≈
-    // 28px) né accanto alle foto (finirebbero nascosti dietro). I pochi rami
-    // ampi vivono solo nel vuoto attorno alla bottiglia, dove divergendo
-    // trovano spazio reale. Tarato con collisioni.mjs.
-    nodi: ({ p, avvolgi, area }) => [
-      p(area, 0.5, 0),
-      p(area, 0.5, 0.005, { foglia: { lato: 'destra', scala: 1.6, rotazione: -10 }}),
-      // scende lungo il margine destro del testo dell'Azienda
-      p('#azienda h2', 1.028, -0.05),
-      p('#azienda .space-y-5', 1.028, 0.93),
-      // scavalca la foto del maso da destra e le esce sotto a sinistra
-      p('#azienda figure', 0.82, -0.19),
-      p('#azienda figure', 0.73, 0),
-      p('#azienda figure', 0.28, 0.775),
-      p('#azienda figure', 0.2, 1),
-      p('#azienda figure', 0.24, 1.14, { foglia: { lato: 'destra', scala: 1.6, rotazione: -10 }}),
-      // scavalca il primo ritratto restando sul bordo alto (fy quasi 0) e
-      // scende lungo il margine sinistro, senza mai entrare nella parte
-      // centrale della foto, poi ridiscende lungo il secondo
-      p('#chi-siamo figure', 1.02, -0.18),
-      p('#chi-siamo figure', 1.024, -0.07),
-      p('#chi-siamo figure', 0.05, 0.15),
-      // scavalca il secondo ritratto restando SOPRA di esso (fy negativo) e poi
-      // ridiscende lungo il MARGINE destro (fx>1, oltre il bordo del testo
-      // bio), senza mai attraversarne la parte centrale, e rientra sotto la
-      // bio, nel gap prima del pulsante — così non taglia mai il testo di Andrea
-      p('#chi-siamo figure', -0.029, -0.31, {}, 1),
-      p('#chi-siamo figure', -0.029, -0.04, {}, 1),
-      p('#chi-siamo figure', 0.9, -0.02, {}, 1),
-      p('#chi-siamo figure', 1.03, 0.15, {}, 1),
-      p('#chi-siamo figure', 1.1, 0.42, {}, 1),
-      p('#chi-siamo figure', 1.0, 1.16, {}, 1),
-      // Niente avvolgimento del pulsante su mobile: la bio di Andrea occupa
-      // tutta la larghezza tra foto e pulsante, e qualsiasi rientro verso il
-      // cap sfiorerebbe le ultime righe. La linea resta nel margine destro
-      // (dove il pulsante, allineato a sinistra, lascia spazio libero) e
-      // prosegue dritta verso il Territorio — il pulsante è z-10 comunque.
-      // foglia nel vuoto tra Chi Siamo e Territorio
-      p('#chi-siamo .btn-light', 1, 1.2, { foglia: { lato: 'sinistra', scala: 1, rotazione: -10 } }),
-      // margine destro del testo del Territorio, poi scavalca il panorama
-      p('#territorio .territorio-content', 0.5, -0.25, {
-        ramo: {
-          lato: 'destra',
-          punti: [
-            p('#territorio .territorio-content', 0.3852, -0.2908),
-            p('#territorio .territorio-content', 0.2717, -0.3155),
-            p('#territorio .territorio-content', 0.1965, -0.3534),
-          ],
-        },
-      }),
-      p('#territorio .territorio-content', -0.03, -0.05),
-      p('#territorio .territorio-content', -0.025, 0.55),
-      p('#territorio .territorio-content', -0.03, 0.95),
-      p('#territorio figure', 0.94, 0),
-      p('#territorio figure', 0.28, 0.72),
-      p('#territorio figure', 0.28, 1),
-      // Seconda foglia: il vuoto tra Territorio e San Florian ora è occupato
-      // dalla fascia "I nostri vini", quindi la foglia risale nella striscia
-      // che resta sopra la fascia — mai a cavallo del suo bordo.
-      p('#territorio figure', 0.37, 1.06, { foglia: { lato: 'sinistra', scala: 1.2, rotazione: -15 }}),
-      // Attraversa la fascia nel canale libero a sinistra del titolo, ancorata
-      // al filo sinistro (indice 0), che quel canale lo delimita da sé a ogni
-      // larghezza. Vedi la nota gemella nella configurazione desktop.
-      p('.vini-filo', 0.4, 0, { dy: -58 }, 0),
-      p('.vini-filo', 0.3, 0, {}, 0),
-      p('.vini-filo', 0.55, 0, { dy: 58 }, 0),
-      // costeggia il testo di San Florian e aggira la bottiglia
-      p('#san-florian .grid > div', 1.028, 0.05),
-      p('#san-florian .grid > div', 1.037, 0.55),
-      p('#san-florian .grid > div', 1.028, 0.95),
-      p('.sf-bottle', 1.81, 0.043),
-      p('.sf-bottle', 1.16, 0.47, { asola: { raggio: 22, lato: 'destra' } }),
-      p('.sf-bottle', 0.7, 0.5),
-      p('.sf-bottle', 0, 0.575),
-      // ramo ampio nel vuoto a sinistra della bottiglia
-      p('.sf-bottle', -0.34, 0.836, {
-        ramo: {
-          lato: 'destra',
-          punti: [
-            p('.sf-bottle', -0.6888, 0.9323),
-            p('.sf-bottle', -0.8715, 0.9788),
-          ],
-          figli: [
-            {
-              lato: 'sinistra',
-              da: 1,
-              punti: [
-                p('.sf-bottle', -0.613, 1.0428),
-              ],
-            },
-          ],
-        },
-      }),
-      p('.sf-bottle', 0.37, 1.12),
-      // planata finale sulla prima goccia del logo di Coming soon
-      p('#coming-soon svg', 0.19, -1.37, { foglia: { lato: 'destra', scala: 0.85, rotazione: 12 } }),
-      p('#coming-soon svg', 0.5, -0.05),
+    // Davanti ai ritratti il tortora si perde nei verdi e nei grigi: lì
+    // (selettore, indice, tratto dell'altezza) la linea si schiarisce.
+    schiarite: [
+      ['#chi-siamo .ritratto', 0, 0, 1],
+      ['#chi-siamo .ritratto', 1, 0, 1],
     ],
+    spessoreLinea: 2.25,
+    spessoreRamo: 1.5,
+    spessoreFoglia: 1.1,
+    foglia: { altezza: 30, lunghezza: 28 },
+    // A colonna singola il viticcio è una GUIDA: scende senza mai uscire
+    // dall'inquadratura e accompagna lo scroll. Passa dietro le due foto di
+    // paesaggio, la fascia e la bottiglia: UN ingresso dal bordo alto e UNA
+    // uscita dal bordo basso, mai dai lati, dove ne spunterebbero frammenti.
+    // Costeggia i testi nel margine (allargato apposta: `max-md:pr-4`/`px-4`
+    // sulle colonne di testo) e, dove c'è un ritratto, si apre in un'ansa
+    // davanti al suo bordo, lontano dalla persona. Cambia lato due volte sole, con
+    // diagonali lunghe: dietro la foto del maso e fra Chi Siamo e Territorio.
+    // Scartati: la linea schiacciata nei 28 px, i passaggi dietro ogni foto
+    // dai lati (frammenti che compaiono e spariscono) e i tratti orizzontali da bordo a
+    // bordo (non guidano verso il basso).
+    nodi: ({ p, r, area }) => {
+      const fondo = (q) => q.y + q.h
+      // larga quanto la pagina, alta quanto l'ancora
+      const alta = (sel, i = 0) => {
+        const q = r(sel, i)
+        return { x: 0, y: q.y, w: area.w, h: q.h }
+      }
+      const titoloMaso = alta('#azienda h2')
+      const testoMaso = alta('#azienda .space-y-5')
+      const maso = alta('#azienda figure')
+      const titoloChi = alta('#chi-siamo h2')
+      const davide = alta('#chi-siamo .ritratto', 0)
+      const bioDavide = alta('#chi-siamo figcaption', 0)
+      const andrea = alta('#chi-siamo .ritratto', 1)
+      const bioAndrea = alta('#chi-siamo figcaption', 1)
+      const cta = alta('#chi-siamo .btn-light')
+      const testoTerritorio = alta('#territorio .territorio-content')
+      const panorama = alta('#territorio figure')
+      const fascia = alta('#la-nostra-cantina')
+      const testoVino = alta('#san-florian .grid > div')
+
+      return [
+        // dal centro al margine destro, lungo il testo dell'Azienda
+        p(area, 0.5, 0),
+        p(area, 0.5, 0.005, {
+          ramo: {
+            lato: 'destra',
+            lunghezza: 80,
+            angolo: 44,
+            figli: [{ da: 4, lato: 'sinistra', lunghezza: 34, angolo: 28 }],
+          },
+        }),
+        p(titoloMaso, 0.9, 0.15),
+        p(titoloMaso, 0.955, 0.95),
+        p(testoMaso, 0.935, 0.45),
+        p(testoMaso, 0.955, 0.9),
+        // diagonale dietro la foto del maso, da destra a sinistra
+        p(maso, 0.9, -0.07, {
+          ramo: [
+            {
+              sopra: 'chiaro',
+              lato: 'destra',
+              lunghezza: 235,
+              angolo: 13,
+              figli: [{ da: 4, lato: 'sinistra', lunghezza: 95, angolo: 24 }],
+            },
+            { sopra: 'chiaro', lato: 'sinistra', lunghezza: 120, angolo: 18 },
+          ],
+        }),
+        p(maso, 0.58, 0.5),
+        p(maso, 0.27, 1),
+        p(maso, 0.2, 1.07, {
+          ramo: { lato: 'sinistra', lunghezza: 80, angolo: 40 },
+        }),
+        p(titoloChi, 0.09, -0.7, { foglia: { lato: 'sinistra', scala: 0.9, rotazione: -10 } }),
+        p(titoloChi, 0.075, 0.6, {
+          ramo: { lato: 'sinistra', lunghezza: 85, angolo: 32 },
+        }),
+        // davanti al bordo sinistro dei due ritratti, un'ansa per ciascuno
+        p(davide, 0.13, 0.08),
+        p(davide, 0.19, 0.42),
+        p(davide, 0.09, 0.82),
+        p(bioDavide, 0.045, 0.3),
+        p(bioDavide, 0.06, 0.86, {
+          ramo: { lato: 'sinistra', lunghezza: 80, angolo: 26 },
+        }),
+        p(andrea, 0.14, 0.06),
+        p(andrea, 0.21, 0.4),
+        p(andrea, 0.09, 0.82),
+        p(bioAndrea, 0.045, 0.3),
+        p(bioAndrea, 0.06, 0.85),
+        // passa sotto "Conoscici" e scende al margine destro del Territorio
+        p(cta, 0.17, 0.6),
+        p(cta, 0.48, 2.3, {
+          ramo: {
+            lato: 'destra',
+            lunghezza: 84,
+            angolo: 30,
+            figli: [{ da: 3, lato: 'sinistra', lunghezza: 34, angolo: 24 }],
+          },
+        }),
+        p(cta, 0.85, 3.9),
+        p(testoTerritorio, 0.955, 0.3),
+        p(testoTerritorio, 0.935, 0.65),
+        p(testoTerritorio, 0.94, 0.95),
+        // dietro il panorama: ne esce verso il centro e taglia in diagonale la
+        // striscia prima della fascia, così lì si vede un tratto e non un pezzo
+        p(panorama, 0.9, -0.07, {
+          ramo: [
+            {
+              sopra: 'scuro',
+              lato: 'destra',
+              lunghezza: 215,
+              angolo: 18,
+              figli: [{ da: 4, lato: 'sinistra', lunghezza: 90, angolo: 24 }],
+            },
+            { sopra: 'scuro', lato: 'sinistra', lunghezza: 90, angolo: 20 },
+          ],
+        }),
+        p(panorama, 0.5, 0.55),
+        p(panorama, 0.46, 1),
+        p(panorama, 0.56, 1.09),
+        // dietro la fascia, poi lungo San Florian
+        p(fascia, 0.8, 0.2),
+        p(fascia, 0.9, 0.95),
+        p(testoVino, 0.95, 0.05, {
+          ramo: { lato: 'destra', lunghezza: 75, angolo: 26 },
+        }),
+        p(testoVino, 0.955, 0.35),
+        p(testoVino, 0.935, 0.65),
+        // la bottiglia: arriva da destra e le gira dietro
+        p('.sf-bottle', 1.75, 0.14),
+        p('.sf-bottle', 1.16, 0.47, { asola: { raggio: 22, lato: 'destra' } }),
+        p('.sf-bottle', 0.7, 0.5),
+        // riemerge a sinistra: un ramo risale accanto al collo
+        p('.sf-bottle', 0, 0.575, {
+          ramo: {
+            lato: 'destra',
+            lunghezza: 105,
+            angolo: 42,
+            figli: [{ da: 4, lato: 'sinistra', lunghezza: 42, angolo: 26 }],
+          },
+        }),
+        p('.sf-bottle', -0.34, 0.836),
+        p('.sf-bottle', 0.37, 1.12, {
+          giroCompiuto: true,
+          ramo: {
+            lato: 'sinistra',
+            lunghezza: 130,
+            angolo: 38,
+            figli: [{ da: 4, lato: 'destra', lunghezza: 48, angolo: 26 }],
+          },
+        }),
+        // planata finale sulla prima goccia del logo di Coming soon
+        p('#coming-soon svg', 0.19, -1.37, { foglia: { lato: 'destra', scala: 0.85, rotazione: 12 } }),
+        p('#coming-soon svg', 0.5, -0.05),
+      ]
+    },
   },
 ]
 
@@ -882,9 +1106,103 @@ const CONFIGURAZIONI = [
 // durante lo zoom di San Florian ci torna sopra, quindi vive qui.
 const OPACITA = 0.6
 
+// I sotto-rami si assottigliano rispetto al ramo che li porta.
+const SOTTILE_FIGLI = 0.7
+
+// Dallo scroll (0–1) all'avanzamento del disegno (0–1). Lineare quasi ovunque;
+// avvicinandosi alla bottiglia accelera, perché chi la porta al centro dello
+// schermo deve trovarla già avvolta: in proporzione allo scroll il giro lì
+// sarebbe ancora a metà. L'anticipo si accumula da ANTICIPO_DA (finestre prima
+// del centro) ad ANTICIPO_A, su una curva che parte senza strappo, e si
+// riassorbe nel tratto finale. Non farlo partire prima: la punta scenderebbe
+// sotto il bordo dello schermo e il giro si troverebbe già fatto, invece di
+// vederlo avvolgersi. Cambia solo il QUANDO, mai il tracciato.
+const ANTICIPO_DA = 0.75
+const ANTICIPO_A = 0.02
+function anticipa(p, trigger, durata, { giro, bottiglia }, avvolgente) {
+  if (!giro || !bottiglia || !trigger || trigger.end <= trigger.start) return p
+  const finestra = window.innerHeight
+  const cima = avvolgente.getBoundingClientRect().top + window.scrollY
+  const centro = cima + bottiglia.y + bottiglia.h / 2 - finestra / 2
+  const quota = (y) => (y - trigger.start) / (trigger.end - trigger.start)
+  const da = Math.max(0, quota(centro - ANTICIPO_DA * finestra))
+  const a = quota(centro - ANTICIPO_A * finestra)
+  // il giro più un pezzo del ramo che gli nasce in coda
+  const meta = Math.min(1, (giro + 0.02) / durata)
+  if (p <= da || a <= da || a >= 1 || meta <= a) return p
+  if (p >= a) return meta + ((p - a) / (1 - a)) * (1 - meta)
+  const u = (p - da) / (a - da)
+  return p + (meta - a) * u * u * (3 - 2 * u)
+}
+
+// I rami si dissolvono verso la punta: niente capi tondi netti. Quelli `sopra`
+// si schiariscono entrando nella foto ('chiaro'), a meno che lì ci sia un cielo
+// ('scuro'), e partono trasparenti: stanno su un altro livello, e l'opacità dei
+// due gruppi si sommerebbe dove il ramo corre ancora sulla linea.
+function Rami({ rami, config, serie }) {
+  return (
+    <>
+      <defs>
+        {rami.map(
+          (ramo, i) =>
+            ramo.sfuma && (
+              <linearGradient
+                key={ramo.d}
+                id={`viticcio-${serie}-${i}`}
+                gradientUnits="userSpaceOnUse"
+                x1={ramo.sfuma.da.x}
+                y1={ramo.sfuma.da.y}
+                x2={ramo.sfuma.a.x}
+                y2={ramo.sfuma.a.y}
+              >
+                {ramo.sopra && !ramo.livello && (
+                  <>
+                    <stop offset="0" stopColor="currentColor" stopOpacity="0" />
+                    <stop offset="0.12" stopColor="currentColor" />
+                  </>
+                )}
+                <stop
+                  offset="0.35"
+                  className={ramo.sopra === 'chiaro' ? 'text-creta' : undefined}
+                  stopColor="currentColor"
+                />
+                {/* sulla foto il ramo sostituisce la linea: resta pieno a lungo */}
+                {ramo.sopra && (
+                  <stop
+                    offset="0.7"
+                    className={ramo.sopra === 'chiaro' ? 'text-creta' : undefined}
+                    stopColor="currentColor"
+                  />
+                )}
+                <stop
+                  offset="1"
+                  className={ramo.sopra === 'chiaro' ? 'text-creta' : undefined}
+                  stopColor="currentColor"
+                  stopOpacity="0.25"
+                />
+              </linearGradient>
+            )
+        )}
+      </defs>
+      {rami.map((ramo, i) => (
+        <path
+          key={ramo.d}
+          className={`viticcio-ramo${ramo.sopra ? ' viticcio-sopra' : ''}`}
+          d={ramo.d}
+          data-progresso={ramo.progresso}
+          stroke={ramo.sfuma ? `url(#viticcio-${serie}-${i})` : 'currentColor'}
+          strokeWidth={config.spessoreRamo * (ramo.livello ? SOTTILE_FIGLI : 1)}
+          strokeLinecap="round"
+        />
+      ))}
+    </>
+  )
+}
+
 export default function Viticcio() {
   const contenitore = useRef(null)
   const gruppo = useRef(null)
+  const gruppoSopra = useRef(null)
   const firma = useRef('')
   const [stato, setStato] = useState(null)
 
@@ -932,12 +1250,18 @@ export default function Viticcio() {
         const r = rettangolo(trova(sel, 0), avvolgente)
         return r ? nodoAvvolgimento(r) : null
       }
-      const nodi = config.nodi({ p, avvolgi, area }).filter(Boolean)
+      // il rettangolo di un'ancora, per ricavarne i vuoti che le stanno attorno
+      const r = (sel, indice = 0) => rettangolo(trova(sel, indice), avvolgente) ?? area
+      const nodi = config.nodi({ p, r, avvolgi, area }).filter(Boolean)
       const tracciati = generaViticcio(nodi, { ramo: config.ramo, foglia: config.foglia })
       const chiave = [config.nome, tracciati.mainBranch, ...tracciati.subBranches.map((r) => r.d)].join('|')
       if (chiave === firma.current) return // evita il ciclo col ResizeObserver
       firma.current = chiave
-      setStato({ w: area.w, h: area.h, config, ...tracciati })
+      const schiarite = (config.schiarite ?? []).map(([sel, i, da, a]) => {
+        const q = r(sel, i)
+        return [q.y + da * q.h, q.y + a * q.h]
+      })
+      setStato({ w: area.w, h: area.h, config, schiarite, bottiglia: r('.sf-bottle'), ...tracciati })
     }
 
     let timer
@@ -971,7 +1295,7 @@ export default function Viticcio() {
   useEffect(() => {
     const onVola = (e) => {
       if (!gruppo.current) return
-      gsap.to(gruppo.current, {
+      gsap.to([gruppo.current, gruppoSopra.current], {
         opacity: e.detail?.attivo ? 0 : OPACITA,
         duration: riduciMovimento() ? 0 : e.detail?.attivo ? 0.2 : 0.45,
         ease: 'power2.out',
@@ -989,18 +1313,11 @@ export default function Viticcio() {
   useGSAP(
     () => {
       if (!stato || riduciMovimento()) return
-      const svg = contenitore.current.querySelector('svg')
+      const svg = contenitore.current // i due livelli insieme
       const linea = svg.querySelector('.viticcio-linea')
       const lunghezza = linea.getTotalLength()
       nascondiTratto(linea, lunghezza)
-      const timeline = gsap.timeline({
-        scrollTrigger: {
-          trigger: contenitore.current,
-          start: (stato.config.corsa || CORSA_PREDEFINITA).inizio,
-          end: (stato.config.corsa || CORSA_PREDEFINITA).fine,
-          scrub: 0.8,
-        },
-      })
+      const timeline = gsap.timeline({ paused: true })
       timeline.to(linea, { strokeDashoffset: 0, ease: 'none', duration: 1 }, 0)
       // La partenza della linea è l'unico capo LIBERO del disegno (i rami
       // nascono sulla linea, le foglie sui rami): appena lo scrub parte, i
@@ -1034,6 +1351,22 @@ export default function Viticcio() {
           Number(foglia.dataset.progresso)
         )
       })
+      // Lo scroll non muove la timeline direttamente ma attraverso `anticipa`:
+      // i tempi di rami e foglie restano frazioni della linea madre, e qui si
+      // decide solo a che punto della pagina ci si arriva.
+      const corsa = stato.config.corsa || CORSA_PREDEFINITA
+      let guida // gsap valuta l'ease già mentre crea il tween
+      guida = gsap.to(timeline, {
+        progress: 1,
+        duration: 1,
+        ease: (p) => anticipa(p, guida?.scrollTrigger, timeline.duration(), stato, contenitore.current),
+        scrollTrigger: {
+          trigger: contenitore.current,
+          start: corsa.inizio,
+          end: corsa.fine,
+          scrub: 0.8,
+        },
+      })
     },
     { scope: contenitore, dependencies: [stato], revertOnUpdate: true }
   )
@@ -1050,24 +1383,43 @@ export default function Viticcio() {
           {/* opacità sul gruppo, non sui singoli tratti: gli innesti dei rami
               si sovrappongono alla linea madre e resterebbero visibili */}
           <g ref={gruppo} opacity={OPACITA}>
+            {stato.schiarite.length > 0 && (
+              <defs>
+                <linearGradient
+                  id="viticcio-tinta"
+                  gradientUnits="userSpaceOnUse"
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2={stato.h}
+                >
+                  {/* il passaggio di colore avviene dentro la foto */}
+                  {stato.schiarite.flatMap(([da, a]) =>
+                    [
+                      [da, false],
+                      [da + 36, true],
+                      [a - 36, true],
+                      [a, false],
+                    ].map(([y, chiaro]) => (
+                      <stop
+                        key={y}
+                        offset={y / stato.h}
+                        className={chiaro ? 'text-creta' : undefined}
+                        stopColor="currentColor"
+                      />
+                    ))
+                  )}
+                </linearGradient>
+              </defs>
+            )}
             <path
               className="viticcio-linea"
               d={stato.mainBranch}
-              stroke="currentColor"
+              stroke={stato.schiarite.length > 0 ? 'url(#viticcio-tinta)' : 'currentColor'}
               strokeWidth={stato.config.spessoreLinea}
               strokeLinecap="round"
             />
-            {stato.subBranches.map((ramo) => (
-              <path
-                key={ramo.d}
-                className="viticcio-ramo"
-                d={ramo.d}
-                data-progresso={ramo.progresso}
-                stroke="currentColor"
-                strokeWidth={stato.config.spessoreRamo}
-                strokeLinecap="round"
-              />
-            ))}
+            <Rami rami={stato.subBranches.filter((r) => !r.sopra)} config={stato.config} serie="sotto" />
             {stato.leaves.map((f, i) => (
               <g
                 key={i}
@@ -1079,13 +1431,28 @@ export default function Viticcio() {
                   <path
                     d={FOGLIA_D}
                     stroke="currentColor"
-                    strokeWidth={stato.config.spessoreLinea / (f.scala * FOGLIA_SCALA_BASE)}
+                    strokeWidth={stato.config.spessoreFoglia / (f.scala * FOGLIA_SCALA_BASE)}
                     strokeLinejoin="round"
                     strokeLinecap="round"
                   />
                 </g>
               </g>
             ))}
+          </g>
+        </svg>
+      )}
+      {/* Il livello SOPRA le foto (z-20 contro il loro z-10): dove la linea
+          passa dietro un'immagine, un ramo nato appena prima ci sale sopra e
+          tiene il filo finché lei non riemerge. */}
+      {stato && (
+        <svg
+          className="absolute inset-0 z-20 h-full w-full text-tortora"
+          viewBox={`0 0 ${stato.w} ${stato.h}`}
+          preserveAspectRatio="none"
+          fill="none"
+        >
+          <g ref={gruppoSopra} opacity={OPACITA}>
+            <Rami rami={stato.subBranches.filter((r) => r.sopra)} config={stato.config} serie="sopra" />
           </g>
         </svg>
       )}

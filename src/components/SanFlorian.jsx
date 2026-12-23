@@ -350,7 +350,7 @@ export default function SanFlorian() {
           </p>
           <p
             data-reveal
-            className="mt-7 max-w-prose font-prose text-[clamp(1.05rem,1.55vw,1.32rem)] leading-relaxed text-offwhite/70"
+            className="mt-7 max-w-prose font-prose text-[clamp(1.05rem,1.55vw,1.32rem)] leading-relaxed text-offwhite/70 max-md:pr-4"
           >
             {sanFlorian.intro}
           </p>

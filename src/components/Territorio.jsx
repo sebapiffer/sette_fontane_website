@@ -68,7 +68,7 @@ export default function Territorio() {
       </SfondoSezione>
 
       <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-7 sm:px-8 md:grid-cols-2 md:gap-20">
-        <div className="territorio-content">
+        <div className="territorio-content max-md:pr-4">
           <p className="eyebrow text-moro">{territorio.eyebrow}</p>
           <SplitHeading
             as="h2"

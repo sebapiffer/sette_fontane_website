@@ -39,7 +39,10 @@ export default function ChiSiamo() {
         <div className="mx-auto mt-14 grid max-w-4xl grid-cols-1 gap-14 lg:grid-cols-2 lg:gap-16">
           {chiSiamo.people.map((person) => (
             <figure key={person.name} className="mx-auto w-full max-w-sm overflow-hidden">
-              <div className="aspect-[3/4] w-full">
+              {/* .ritratto ancora il viticcio alla sola foto (la figure comprende la
+                  bio); z-10 da md: il viticcio le passa dietro;
+                  su telefono le scorre davanti, sul bordo */}
+              <div className="ritratto relative md:z-10 aspect-[3/4] w-full">
                 <img
                   data-reveal-img
                   src={person.image.src}
@@ -57,7 +60,7 @@ export default function ChiSiamo() {
                 {/* La bio è opzionale: oggi non c'è (vedi content.js) e la
                     scheda si chiude sul ruolo. */}
                 {person.bio && (
-                  <p className="mt-4 font-prose text-[1.05rem] leading-relaxed md:text-[1.14rem] text-offwhite/70">
+                  <p className="mt-4 max-md:px-4 font-prose text-[1.05rem] leading-relaxed md:text-[1.14rem] text-offwhite/70">
                     {person.bio}
                   </p>
                 )}

@@ -61,7 +61,10 @@ export default function IntroVini() {
       id={vini.id}
       ref={ref}
       data-nav-theme="dark"
-      className="relative overflow-hidden bg-antracite py-[clamp(2.5rem,4.5vw,3.5rem)]"
+      // z-10: il viticcio passa DIETRO la fascia. Salendo, il titolo si aggancia
+      // alla testata, che gli sta sopra: se nel flusso stesse sotto, allo
+      // scambio la linea salterebbe da davanti a dietro.
+      className="relative z-10 overflow-hidden bg-antracite py-[clamp(2.5rem,4.5vw,3.5rem)]"
     >
       {/* Il titolo vero per gli screen reader: a schermo è spezzato in due
           tronconi attorno al logo, che da solo non si legge. */}
