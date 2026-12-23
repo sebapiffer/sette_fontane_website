@@ -36,6 +36,7 @@ export default function SanFlorian() {
   const storiaRef = useRef(null);
   // Chi ha aperto lo zoom: alla chiusura il fuoco torna lì.
   const origine = useRef(null);
+  const ctaRef = useRef(null);
   const [zoomed, setZoomed] = useState(false);
   const [format, setFormat] = useState(sanFlorian.formats[0]);
 
@@ -130,6 +131,14 @@ export default function SanFlorian() {
       top: storiaRef.current.offsetTop,
       behavior: riduciMovimento() ? "auto" : "smooth",
     });
+  };
+
+  // Pulsante e bottiglia aprono la stessa scheda. Il fuoco torna sempre al
+  // pulsante: la bottiglia è una scorciatoia per chi punta, non un secondo
+  // comando nel giro di Tab.
+  const apri = () => {
+    origine.current = ctaRef.current;
+    toggleZoom(true);
   };
 
   useTrappolaFuoco(overlayRef, zoomed);
@@ -349,10 +358,8 @@ export default function SanFlorian() {
             <Cta
               as="button"
               type="button"
-              onClick={(e) => {
-                origine.current = e.currentTarget;
-                toggleZoom(true);
-              }}
+              ref={ctaRef}
+              onClick={apri}
               className="btn-light"
             >
               {sanFlorian.cta}
@@ -389,8 +396,11 @@ export default function SanFlorian() {
             width={format.width}
             height={format.height}
             decoding="async"
+            onClick={zoomed ? undefined : apri}
+            // apre l'anello del cursore, come sui pulsanti
+            data-cursore={zoomed ? undefined : ""}
             className={`sf-bottle relative z-10 h-[52vh] w-auto object-contain lg:h-[66vh] ${
-              zoomed ? "bottle-zoom" : ""
+              zoomed ? "bottle-zoom" : "cursor-pointer"
             }`}
           />
         </div>

@@ -1,0 +1,123 @@
+import { useLayoutEffect, useState } from 'react'
+import gsap from 'gsap'
+import { riduciMovimento } from '../lib/ambiente.js'
+import { sanFlorian, vini } from '../data/content.js'
+
+// Px di scroll, prima dell'aggancio, in cui il titolo si stringe fino alla
+// misura della testata.
+const AVVICINAMENTO = 180
+// Le stesse curve del resto del sito, qui nello scroll invece che nel tempo:
+// inOut per ciò che cambia misura (come il sipario fra le pagine), out per ciò
+// che se ne va.
+const CURVA_MISURA = gsap.parseEase('power2.inOut')
+const CURVA_USCITA = gsap.parseEase('power2.out')
+// La posata: quanta strada resta (0–1) a schermo, data quella che resta nello
+// scroll. Parte alla velocità della pagina (pendenza 1) e arriva da ferma
+// (pendenza 0): il titolo rallenta fino a posarsi, senza strappi ai due capi.
+const posata = (t) => t * t * (2 - t)
+const ALTEZZA_GOCCE = 40
+const ARIA_BURGER = 14
+
+// Il titolo "La nostra cantina" prende il posto della testata finché si è nel
+// capitolo dei vini. La fascia NON diventa sticky né pinnata: resta nel flusso,
+// perché il Viticcio ne misura i fili via offsetTop. Il titolo vero si
+// rimpicciolisce mentre sale e, quando il suo centro tocca quello della
+// testata, passa il testimone alla copia fissa, identica in quel punto. A fine
+// San Florian la fascia fissa viene spinta fuori dal bordo della sezione.
+//
+// Lo scambio e le misure si scrivono direttamente sul DOM, nello stesso frame:
+// via stato React arriverebbero in ritardo e si vedrebbe uno sfarfallio. Lo
+// stato (`fase`) governa solo ciò che ha una transizione sua.
+//   fuori → arrivo (il logo del sito cede il posto) → agganciata → uscita
+export default function useAggancioCantina({ testata, fascia, burger, pathname }) {
+  const [fase, setFase] = useState('fuori')
+
+  useLayoutEffect(() => {
+    const sezione = document.getElementById(vini.id)
+    const riga = sezione?.querySelector('.vini-riga')
+    const capitolo = document.getElementById(sanFlorian.id)
+    const barra = fascia.current
+    const copia = barra.querySelector('.cantina-copia')
+    const fondo = barra.querySelector('.cantina-fondo')
+    const filo = barra.querySelector('.cantina-filo')
+    const filiRiga = riga?.querySelectorAll('.vini-filo')
+
+    const smonta = () => {
+      barra.style.visibility = 'hidden'
+      setFase('fuori')
+    }
+    if (!riga || !capitolo) {
+      smonta()
+      return
+    }
+
+    const aggiorna = () => {
+      const altezza = testata.current.offsetHeight
+      const centro = altezza / 2
+      // Il centro della riga nel flusso, letto dalla sezione: il rect della riga
+      // comprenderebbe lo spostamento scritto qui sotto.
+      const { top: cimaSezione, bottom: fondoSezione } = sezione.getBoundingClientRect()
+      const distanza = cimaSezione + riga.offsetTop + riga.offsetHeight / 2 - centro
+      const fondoCapitolo = capitolo.getBoundingClientRect().bottom
+      // Su uno schermo alto la pagina finisce prima che San Florian sia uscito:
+      // si anticipa l'uscita di quanto manca, o davanti ai contatti resterebbe
+      // il titolo della cantina, magari a metà della spinta.
+      const scrollMassimo = document.documentElement.scrollHeight - window.innerHeight
+      const alFondo = fondoCapitolo + window.scrollY - scrollMassimo
+      const fine = fondoCapitolo - Math.max(0, alFondo + 24)
+
+      // offsetLeft/offsetWidth ignorano i transform: la misura non risente
+      // della scala che si sta applicando.
+      const mezzoTitolo = riga.offsetWidth / 2 - riga.querySelector('p').offsetLeft
+      const spazio =
+        burger.current.getBoundingClientRect().left - riga.offsetWidth / 2 - ARIA_BURGER
+      const minima = Math.min(1, ALTEZZA_GOCCE / riga.offsetHeight, spazio / mezzoTitolo)
+      const avanzamento = Math.min(1, Math.max(0, 1 - distanza / AVVICINAMENTO))
+      const fermo = riduciMovimento() || avanzamento === 0
+      const scala = 1 - (1 - minima) * CURVA_MISURA(avanzamento)
+      const resto = 1 - avanzamento
+      const anticipo = (posata(resto) - resto) * AVVICINAMENTO
+
+      const agganciata = distanza <= 0
+      const visibile = agganciata && fine > 0
+      riga.style.transform = fermo ? '' : `translateY(${anticipo}px) scale(${scala})`
+      riga.style.visibility = agganciata ? 'hidden' : ''
+      // I fili laterali la copia non li ha: se ne vanno prima del passaggio.
+      filiRiga.forEach((f) => (f.style.opacity = 1 - CURVA_USCITA(avanzamento)))
+      copia.style.transform = `translateY(-50%) scale(${minima})`
+      barra.style.visibility = visibile ? 'visible' : 'hidden'
+      barra.style.transform = `translateY(${Math.min(0, fine - altezza)}px)`
+      // Dietro la copia c'è ancora la fascia vera: il fondo si chiude via via che
+      // questa esce, così il Viticcio che le passa sopra sfuma e non è troncato.
+      // Quando il filo di chiusura arriva sotto la testata, si ferma lì.
+      const corsa = fondoSezione - distanza - altezza
+      const chiusura = Math.min(1, Math.max(0, -distanza / Math.max(1, corsa)))
+      fondo.style.opacity = chiusura
+      filo.style.opacity = chiusura === 1 ? 1 : 0
+
+      if (distanza > AVVICINAMENTO || fine <= 8) setFase('fuori')
+      else if (!agganciata) setFase('arrivo')
+      else setFase(fine > centro ? 'agganciata' : 'uscita')
+    }
+
+    aggiorna()
+    // Niente requestAnimationFrame: gli eventi scroll arrivano già una volta
+    // per frame, e un giro in più farebbe saltare il passaggio di testimone.
+    window.addEventListener('scroll', aggiorna, { passive: true })
+    window.addEventListener('resize', aggiorna)
+    // Font e immagini in arrivo spostano le sezioni senza alcuno scroll.
+    const osservatore = new ResizeObserver(aggiorna)
+    osservatore.observe(document.body)
+    osservatore.observe(riga)
+    return () => {
+      window.removeEventListener('scroll', aggiorna)
+      window.removeEventListener('resize', aggiorna)
+      osservatore.disconnect()
+      riga.style.transform = ''
+      riga.style.visibility = ''
+      filiRiga.forEach((f) => (f.style.opacity = ''))
+    }
+  }, [pathname, testata, fascia, burger])
+
+  return fase
+}

@@ -4,7 +4,9 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import DropsLogo from './DropsLogo.jsx'
 import Wordmark from './Wordmark.jsx'
+import TitoloCantina from './TitoloCantina.jsx'
 import { site, nav } from '../data/content.js'
+import useAggancioCantina from '../hooks/useAggancioCantina.js'
 import useTrappolaFuoco from '../hooks/useTrappolaFuoco.js'
 import { riduciMovimento } from '../lib/ambiente.js'
 import { useRottaMostrata } from '../lib/rotta.js'
@@ -24,11 +26,19 @@ export default function Navbar() {
   const radice = useRef(null)
   const menuRef = useRef(null)
   const burger = useRef(null)
+  const testata = useRef(null)
+  const fascia = useRef(null)
   const inUscita = useRef(false)
   const { pathname } = useRottaMostrata().location
   const inHome = pathname === '/'
 
-  const onLight = theme === 'light'
+  // Nel capitolo dei vini il titolo "La nostra cantina" prende il posto del
+  // logo. A menu aperto torna l'intestazione normale.
+  const fase = useAggancioCantina({ testata, fascia, burger, pathname })
+  const logoVia = fase !== 'fuori' && !open
+
+  // Finché la fascia antracite sta dietro al burger comanda lei, non la sezione.
+  const onLight = theme === 'light' && fase !== 'agganciata'
 
   // La navbar adotta i colori giusti leggendo il tema dichiarato da ogni
   // sezione tramite data-nav-theme. Un listener di scroll diretto (invece
@@ -40,7 +50,9 @@ export default function Navbar() {
   // corretta anche se avviene "dietro" il sipario di PageTransition.
   useEffect(() => {
     const sections = Array.from(document.querySelectorAll('[data-nav-theme]'))
-    const probe = 72
+    // Il centro della testata, dove stanno logo e burger: più in basso i colori
+    // cambierebbero con la sezione vecchia ancora dietro di loro.
+    const probe = testata.current.offsetHeight / 2
     const aggiorna = () => {
       setScrolled(window.scrollY > 60)
       const active = sections.find((el) => {
@@ -173,9 +185,17 @@ export default function Navbar() {
     window.history.replaceState(window.history.state, '', window.location.pathname)
   }
 
+  // Esce verso l'alto, nel verso in cui arriva il titolo, e torna da lì.
+  // `invisible` e non solo opacity: un logo che non si vede non deve ricevere
+  // né click né Tab.
+  const classiLogo = `-my-1 flex items-center gap-3 py-1 transition-[opacity,visibility,transform] duration-500 ${
+    logoVia ? 'invisible -translate-y-3 opacity-0' : ''
+  }`
+
   return (
     <div ref={radice}>
       <header
+        ref={testata}
         className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${
           onLight && !open ? 'text-antracite' : 'text-offwhite'}`}
       >
@@ -184,9 +204,23 @@ export default function Navbar() {
         <div
           aria-hidden="true"
           className={`absolute inset-0 -z-10 bg-offwhite/5 backdrop-blur-md transition-opacity duration-300 ${
-            scrolled && !open ? 'opacity-100' : 'opacity-0'
+            scrolled && !open && !logoVia ? 'opacity-100' : 'opacity-0'
           }`}
         />
+        {/* La fascia della cantina agganciata in alto: posizione, scala e
+            visibilità le scrive useAggancioCantina. */}
+        <div className={open ? 'hidden' : undefined}>
+          <div
+            ref={fascia}
+            aria-hidden="true"
+            style={{ visibility: 'hidden' }}
+            className="cantina-fascia pointer-events-none absolute inset-0 -z-10"
+          >
+            <div className="cantina-fondo absolute inset-0 bg-antracite" />
+            <TitoloCantina agganciato className="cantina-copia absolute inset-x-0 top-1/2" />
+            <span className="cantina-filo absolute inset-x-0 bottom-0 h-px bg-tortora/60" />
+          </div>
+        </div>
         <div className="mx-auto flex max-w-7xl items-center justify-between px-7 py-4 sm:px-8">
           {/* In Home il logo risale alla hero in scroll animato; dalle
               sottopagine è un link di rotta verso la Home. */}
@@ -194,7 +228,7 @@ export default function Navbar() {
             <a
               href="#top"
               onClick={tornaInCima}
-              className="-my-1 flex items-center gap-3 py-1"
+              className={classiLogo}
               aria-label="Sette Fontane — inizio pagina"
             >
               <DropsLogo className="h-9 w-auto text-tortora" />
@@ -204,7 +238,7 @@ export default function Navbar() {
           ) : (
             <Link
               to="/"
-              className="-my-1 flex items-center gap-3 py-1"
+              className={classiLogo}
               aria-label="Sette Fontane — torna alla home"
             >
               <DropsLogo className="h-9 w-auto text-tortora" />

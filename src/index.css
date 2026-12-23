@@ -257,6 +257,17 @@
   transform: translateX(3.5px) rotate(-45deg);
 }
 
+/* Il passaggio del titolo della cantina dalla fascia alla testata
+   (useAggancioCantina) è uno scambio secco nello stesso frame. Con
+   prefers-reduced-motion la durata minima imposta a tutti gli elementi farebbe
+   transitare anche `visibility`, e per un frame il titolo sparirebbe. */
+.vini-riga,
+.vini-riga *,
+.cantina-fascia,
+.cantina-fascia * {
+  transition-property: none;
+}
+
 /* Bottiglia San Florian: stato zoomato gestito da GSAP Flip.
    Le media query definiscono il layout finale responsive del Flip.
    top + height è la base della bottiglia: se cambiano, vanno aggiornati anche
