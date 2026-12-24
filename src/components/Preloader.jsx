@@ -6,6 +6,7 @@ import DropsLogo, { CADUTA_GOCCE } from './DropsLogo.jsx'
 import { riduciMovimento, segnalaCaricato, segnalaPronto } from '../lib/ambiente.js'
 import { bloccaScroll, sbloccaScroll } from '../lib/bloccoScroll.js'
 import { attendiEta } from '../lib/consensi.js'
+import { useContenuti } from '../lib/lingua.js'
 import { CONGEDO, PASSAGGIO } from '../lib/moto.js'
 
 // Schermata di caricamento: le sette gocce cadono in formazione come
@@ -45,6 +46,7 @@ function annunciaPronto() {
 }
 
 export default function Preloader() {
+  const { interfaccia } = useContenuti()
   const ref = useRef(null)
   const loop = useRef(null)
   const [visibile, setVisibile] = useState(true)
@@ -106,7 +108,7 @@ export default function Preloader() {
     <div
       ref={ref}
       role="status"
-      aria-label="Caricamento di Sette Fontane"
+      aria-label={interfaccia.caricamento}
       className="fixed inset-0 z-[100] flex items-center justify-center bg-antracite"
     >
       <DropsLogo aria-hidden="true" className="h-[clamp(6rem,14vh,9rem)] w-auto text-tortora" />

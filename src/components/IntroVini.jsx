@@ -4,7 +4,7 @@ import useReveal from '../hooks/useReveal.js'
 import { CADUTA_GOCCE } from './DropsLogo.jsx'
 import TitoloCantina from './TitoloCantina.jsx'
 import { POSA } from '../lib/moto.js'
-import { vini } from '../data/content.js'
+import { useContenuti } from '../lib/lingua.js'
 
 // Frontespizio del capitolo dei vini: una fascia a tutta larghezza, lunga e
 // bassa, in antracite — è l'APERTURA del capitolo scuro, non una striscia a
@@ -22,6 +22,7 @@ import { vini } from '../data/content.js'
 // intero non ci sta, e a farne le spese sarebbero i fili — che si azzererebbero
 // portandosi dietro il canale del Viticcio (vedi sotto). Misurato, non a occhio.
 export default function IntroVini() {
+  const { vini } = useContenuti()
   const ref = useReveal()
 
   useGSAP(

@@ -6,9 +6,11 @@ import { POSA } from '../lib/moto.js'
 import Cta from './Cta.jsx'
 import SfondoSezione from './SfondoSezione.jsx'
 import SplitHeading from './SplitHeading.jsx'
-import { territorio } from '../data/content.js'
+import { useContenuti, useLingua } from '../lib/lingua.js'
 
 export default function Territorio() {
+  const { territorio } = useContenuti()
+  const { verso } = useLingua()
   // Testi e titolo entrano come nel resto del sito; la foto ha un gesto suo.
   const ref = useReveal()
 
@@ -70,7 +72,7 @@ export default function Territorio() {
             {territorio.text}
           </p>
           <div data-reveal className="mt-10">
-            <Cta as={Link} to="/scopri-territorio" className="btn-dark">
+            <Cta as={Link} to={verso('/scopri-territorio')} className="btn-dark">
               {territorio.cta}
             </Cta>
           </div>

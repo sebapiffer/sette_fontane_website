@@ -1,4 +1,7 @@
 // Contenuti del sito. La struttura non va modificata.
+//
+// Qui l'italiano e tutto ciò che non è testo; l'inglese è in content.en.js, con
+// la stessa struttura. Un testo cambiato qui va cambiato anche là.
 
 // Gli asset in public/ sono referenziati con percorso assoluto (/img, /video):
 // Vite non riscrive le stringhe dei dati come fa per HTML/CSS/JS, quindi vanno
@@ -24,6 +27,23 @@ export const site = {
   nameParts: ['Sette', 'Fontane'],
   domain: 'settefontanewinery.com',
   location: 'Giovo · Val di Cembra · Trentino',
+}
+
+// I testi che non si vedono: descrizione della pagina (la stessa di index.html,
+// vanno cambiate insieme) ed etichette per gli screen reader.
+export const interfaccia = {
+  descrizione:
+    'Sette Fontane è il maso di Davide e Andrea a Giovo, in Val di Cembra: agricoltura biologica, pergola trentina e San Florian, il nostro Müller Thurgau.',
+  lingua: 'Lingua',
+  // Ogni lingua col proprio nome, in entrambe le versioni.
+  lingue: { it: 'Italiano', en: 'English' },
+  caricamento: 'Caricamento di Sette Fontane',
+  logo: "Logo Sette Fontane: sette gocce d'acqua",
+  logoInizio: 'Sette Fontane — inizio pagina',
+  logoHome: 'Sette Fontane — torna alla home',
+  menuApri: 'Apri il menu',
+  menuChiudi: 'Chiudi il menu',
+  menu: 'Navigazione principale',
 }
 
 // Titolo della scheda per rotta (vedi RottaAttiva). Quello della Home è lo
@@ -219,6 +239,8 @@ export const sanFlorian = {
     src: asset('/img/sfondo-vigna-valle-bn.webp'),
   },
   formato: 'Formato della bottiglia',
+  immagine: (formato) => `Bottiglia di San Florian, formato ${formato.label} ${formato.volume}`,
+  dialogo: 'San Florian — note di degustazione e scheda tecnica',
   formats: [
     {
       id: 'renana',
@@ -466,19 +488,31 @@ export const scopriTerritorioPage = {
     "Essere affacciati su questo anfiteatro naturale non offre solo una bellezza contemplativa, ma definisce la vita stessa dei nostri vigneti. Da questa posizione privilegiata la tenuta intercetta costantemente la luce del sole e beneficia delle correnti d'aria che risalgono la valle, creando un microclima vivo e ventilato. Lavorare qui significa coltivare ogni filare immersi in uno scenario grandioso, dove la grandezza delle montagne e la forza del fiume si riflettono direttamente nel carattere dei nostri vini. ",
   ],
   mappa: {
-    // Vista 3D del terreno della Val di Cembra, renderizzata offline: ortofoto
-    // 2015 della Provincia autonoma di Trento (WMS) drappeggiata sul terreno dei
-    // dati di elevazione aperti (tile Terrarium, da SRTM), con i nomi dei luoghi
-    // di OpenStreetMap (ODbL). Nessuna chiave API, nessun servizio esterno a
-    // runtime. Centro: baricentro del comune di Giovo.
-    // DA VERIFICARE PRIMA DELLA PUBBLICAZIONE: la licenza dell'ortofoto 2015
-    // non è confermata (vedi dati.trentino.it / note legali della Provincia).
-    src: asset('/img/mappa-3d-val-di-cembra.webp'),
-    alt: 'Vista 3D del terreno della Val di Cembra, in Trentino, con Giovo al centro',
-    attribuzione: 'Ortofoto © Provincia autonoma di Trento 2015 · Nomi dei luoghi © OpenStreetMap contributors',
-    // Immagine ferma: terreno e ortofoto dalla stessa scena, logo del Maso come sprite
-    // 2D rivolto verso chi guarda, dentro la scena (il terreno davanti lo copre).
-    href: 'https://www.google.com/maps/search/?api=1&query=Giovo%2C+Val+di+Cembra%2C+Trentino',
+    // Mappa disegnata (components/MappaTerritorio.jsx): rilievo dalle quote
+    // EU-DEM, fiumi e luoghi da OpenStreetMap (ODbL). Si rigenera con
+    // references/mappa/genera.mjs; nessun servizio esterno a runtime.
+    src: asset('/img/mappa-rilievo.webp'),
+    alt: 'Mappa del rilievo fra la Valle dell’Adige e la Val di Cembra: il Maso Sette Fontane sta sopra San Michele all’Adige, a nord di Giovo; a ovest la Paganella e le Dolomiti di Brenta, a sud Trento',
+    istruzioni: 'Mappa del territorio: si trascina, o si sposta con i tasti freccia',
+    invito: 'Trascina per esplorare',
+    crediti: '© OpenStreetMap · Crediti',
+    licenza: '(licenza ODbL)',
+    attribuzione: 'Rilievo: dati Copernicus EU-DEM, finanziati dall’Unione europea · Fiumi e luoghi © OpenStreetMap contributors',
+    nomi: {
+      maso: 'Maso Sette Fontane',
+      giovo: 'Giovo',
+      cembra: 'Cembra',
+      sanMichele: 'San Michele all’Adige',
+      paganella: 'Paganella',
+      brenta: 'Dolomiti di Brenta',
+      trento: 'Trento',
+      adige: 'Adige',
+      avisio: 'Avisio',
+      noce: 'Noce',
+      lavis: 'Lavis',
+      mezzocorona: 'Mezzocorona',
+    },
+    href: 'https://www.google.com/maps/search/?api=1&query=46.17595%2C11.13760',
     label: 'Valle di Cembra',
     sublabel: 'Giovo — Trentino, Italia',
     cta: 'Apri in Google Maps',
@@ -510,6 +544,7 @@ export const comingSoon = {
 export const footer = {
   id: 'contatti',
   heading: 'Contatti',
+  seguici: 'Seguici',
   background: {
     src: asset('/img/sfondo-maso-valle-bn.webp'),
   },

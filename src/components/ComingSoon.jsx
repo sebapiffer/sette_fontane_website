@@ -6,11 +6,12 @@ import { PASSAGGIO, POSA } from '../lib/moto.js'
 import useReveal from '../hooks/useReveal.js'
 import DropsLogo, { CADUTA_GOCCE } from './DropsLogo.jsx'
 import SplitHeading from './SplitHeading.jsx'
-import { comingSoon } from '../data/content.js'
+import { useContenuti } from '../lib/lingua.js'
 
 const GOCCE = 7
 
 export default function ComingSoon() {
+  const { comingSoon } = useContenuti()
   const ref = useReveal()
   // Le gocce cadono in formazione, a tempo come nella fascia della cantina. Mai
   // clearProps sul transform: toglierebbe anche la posizione di ogni goccia,

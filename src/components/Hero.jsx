@@ -3,13 +3,14 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import DropsLogo, { CADUTA_GOCCE } from './DropsLogo.jsx'
 import Wordmark from './Wordmark.jsx'
-import { site, hero } from '../data/content.js'
+import { useContenuti } from '../lib/lingua.js'
 import { quandoInScena, riduciMovimento } from '../lib/ambiente.js'
 import { vaiAllaSezione } from '../lib/scorri.js'
 import { registraZona } from '../lib/sosta.js'
 import { POSA } from '../lib/moto.js'
 
 export default function Hero() {
+  const { site, hero, interfaccia } = useContenuti()
   const sectionRef = useRef(null)
   // Con movimento ridotto il video non parte (e non si scarica): resta il
   // fotogramma.
@@ -108,7 +109,7 @@ export default function Hero() {
 
       <div className="hero-content relative flex flex-col items-center px-7 text-center">
         <DropsLogo
-          title="Logo Sette Fontane: sette gocce d'acqua"
+          title={interfaccia.logo}
           className="h-[clamp(7rem,16vh,10.5rem)] w-auto text-tortora"
         />
         <h1 className="mt-8 text-offwhite">

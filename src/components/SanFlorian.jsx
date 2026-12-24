@@ -10,7 +10,7 @@ import Cta from "./Cta.jsx";
 import PianoAppoggio from "./PianoAppoggio.jsx";
 import SfondoSezione from "./SfondoSezione.jsx";
 import SplitHeading, { DISCESA_PAROLA } from "./SplitHeading.jsx";
-import { sanFlorian } from "../data/content.js";
+import { useContenuti } from "../lib/lingua.js";
 import { riduciMovimento, BREAKPOINT_LG } from "../lib/ambiente.js";
 import { bloccaScroll, sbloccaScroll } from "../lib/bloccoScroll.js";
 import { PASSAGGIO, POSA, VOLO } from "../lib/moto.js";
@@ -33,6 +33,7 @@ const SOGLIA_FORMATO = 0.04;
 // fermo con la bottiglia; sotto lg scorre con le note, che altrimenti gli
 // passerebbero sopra. Le posizioni seguono .bottle-zoom in index.css.
 function SceltaFormato({ format, onScegli }) {
+  const { sanFlorian } = useContenuti();
   const secondo = format.id !== sanFlorian.formats[0].id;
   return (
     <div
@@ -69,6 +70,7 @@ function SceltaFormato({ format, onScegli }) {
 }
 
 export default function SanFlorian() {
+  const { sanFlorian } = useContenuti();
   const sectionRef = useReveal();
   const bottleRef = useRef(null);
   const overlayRef = useRef(null);
@@ -502,7 +504,7 @@ export default function SanFlorian() {
           <img
             ref={bottleRef}
             src={format.image}
-            alt={`Bottiglia di San Florian, formato ${format.label} ${format.volume}`}
+            alt={sanFlorian.immagine(format)}
             width={format.width}
             height={format.height}
             decoding="async"
@@ -525,7 +527,7 @@ export default function SanFlorian() {
         ref={overlayRef}
         role="dialog"
         aria-modal={zoomed}
-        aria-label="San Florian — note di degustazione e scheda tecnica"
+        aria-label={sanFlorian.dialogo}
         data-lenis-prevent
         className="invisible fixed inset-0 z-[60] overflow-y-auto bg-[#181816] opacity-0"
         style={{ pointerEvents: zoomed ? "auto" : "none" }}

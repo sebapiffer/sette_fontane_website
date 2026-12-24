@@ -3,9 +3,11 @@ import useReveal from '../hooks/useReveal.js'
 import Cta from './Cta.jsx'
 import SfondoSezione from './SfondoSezione.jsx'
 import SplitHeading from './SplitHeading.jsx'
-import { azienda } from '../data/content.js'
+import { useContenuti, useLingua } from '../lib/lingua.js'
 
 export default function Azienda() {
+  const { azienda } = useContenuti()
+  const { verso } = useLingua()
   const ref = useReveal()
 
   return (
@@ -47,7 +49,7 @@ export default function Azienda() {
             ))}
           </div>
           <div data-reveal className="mt-10">
-            <Cta as={Link} to="/scopri-azienda" className="btn-dark">
+            <Cta as={Link} to={verso('/scopri-azienda')} className="btn-dark">
               {azienda.cta}
             </Cta>
           </div>

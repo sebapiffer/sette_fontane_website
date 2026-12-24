@@ -1,41 +1,45 @@
 import Footer from '../components/Footer.jsx'
+import MappaTerritorio from '../components/MappaTerritorio.jsx'
 import SfondoSezione from '../components/SfondoSezione.jsx'
 import SplitHeading from '../components/SplitHeading.jsx'
 import useReveal from '../hooks/useReveal.js'
-import { scopriTerritorioPage } from '../data/content.js'
+import { ChevronDown } from 'lucide-react'
+import { useContenuti } from '../lib/lingua.js'
 
-// Il box mappa non è un embed di Google (servirebbe una chiave API e un iframe
-// di terze parti che romperebbe la coerenza cromatica): è una mappa REALE della
-// Val di Cembra generata da tile OpenStreetMap e servita in locale come
-// immagine, centrata su Giovo. Fa da link alla ricerca su Google Maps.
+// Il box mappa non è un embed (chiave API, iframe e cookie di terze parti): è una
+// mappa disegnata e servita in locale, che si trascina (MappaTerritorio). Il link
+// a Google Maps, sul punto esatto del maso, sta solo nella didascalia.
 function BoxMappa({ mappa }) {
   return (
     <figure className="w-full">
-      {/* Render 3D del terreno, centrato su Giovo: il pin di brand cade al centro
-          esatto del riquadro. Il click apre la ricerca su Google Maps. */}
-      <a
-        href={mappa.href}
-        target="_blank"
-        rel="noreferrer"
-        className="group relative block aspect-[4/3] w-full overflow-hidden"
-      >
-        <img
-          src={mappa.src}
-          alt={mappa.alt}
-          loading="lazy"
-          decoding="async"
-          width="1280"
-          height="960"
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-        />
-      </a>
+      <MappaTerritorio mappa={mappa} />
 
       {/* Didascalia fuori dall'immagine, sul fondo creta della sezione. */}
-      <figcaption className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <figcaption className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between md:flex-col md:items-start lg:flex-row lg:items-end">
         <div>
           <p className="font-display text-lg text-antracite">{mappa.label}</p>
           <p className="mt-1 font-prose text-sm text-antracite/70 md:text-[0.95rem]">{mappa.sublabel}</p>
-          <p className="mt-2 font-prose text-xs text-antracite/70">{mappa.attribuzione}</p>
+          {/* I crediti per esteso stanno nella tendina, ma "© OpenStreetMap" resta
+              sempre in vista: lo chiede la licenza. Da lg il testo si apre in
+              assoluto, o la colonna centrata sposterebbe la mappa; sotto resta nel
+              flusso, o coprirebbe il link a Google Maps. */}
+          <details className="group relative mt-1 font-prose text-xs text-antracite/70">
+            <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
+              {mappa.crediti}
+              <ChevronDown size={13} strokeWidth={1.5} aria-hidden="true" className="transition-transform group-open:rotate-180" />
+            </summary>
+            <p className="pt-1 leading-relaxed lg:absolute lg:left-0 lg:top-full lg:z-10 lg:w-80 lg:bg-creta lg:pb-2">
+              {mappa.attribuzione}{' '}
+              <a
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2"
+              >
+                {mappa.licenza}
+              </a>
+            </p>
+          </details>
         </div>
         <a
           href={mappa.href}
@@ -51,6 +55,7 @@ function BoxMappa({ mappa }) {
 }
 
 export default function ScopriTerritorio() {
+  const { scopriTerritorioPage } = useContenuti()
   const introRef = useReveal()
   const mappaRef = useReveal()
   const newsRef = useReveal()
@@ -117,7 +122,7 @@ export default function ScopriTerritorio() {
           data-nav-theme="light"
           className="bg-creta py-[clamp(5rem,12vw,9rem)]"
         >
-          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-7 sm:px-8 md:grid-cols-2 md:gap-16 lg:gap-24">
+          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-7 sm:px-8 md:grid-cols-2 md:gap-16 lg:grid-cols-[1fr_1.2fr] lg:gap-20">
             <div>
               <p data-reveal className="eyebrow text-moro">
                 {scopriTerritorioPage.paragraphsEyebrow}

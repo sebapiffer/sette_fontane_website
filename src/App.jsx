@@ -21,7 +21,7 @@ import ScopriAzienda from './pages/ScopriAzienda.jsx'
 import ChiSiamoPage from './pages/ChiSiamo.jsx'
 import ScopriTerritorio from './pages/ScopriTerritorio.jsx'
 import NonTrovata from './pages/NonTrovata.jsx'
-import { nav } from './data/content.js'
+import { scomponi, useContenuti, useLingua } from './lib/lingua.js'
 import { segnalaCaricato, segnalaPronto } from './lib/ambiente.js'
 import { useRottaMostrata } from './lib/rotta.js'
 import { attendiEta } from './lib/consensi.js'
@@ -29,6 +29,7 @@ import { attendiEta } from './lib/consensi.js'
 gsap.registerPlugin(ScrollTrigger, Flip, SplitText, useGSAP)
 
 export default function App() {
+  const { nav } = useContenuti()
   // Il segnale `sf:ready` lo emette il Preloader, che però vive solo sulla
   // Home: atterrando direttamente su una sottopagina nessuno lo emetterebbe e
   // chi lo aspetta (SmoothScroll, il viticcio, l'apertura dei reveal)
@@ -36,7 +37,7 @@ export default function App() {
   // appena i font sono arrivati — solo per l'atterraggio iniziale fuori dalla
   // Home: segnalaPronto è idempotente, i cambi rotta successivi non lo
   // riemettono.
-  const rottaIniziale = useRef(useLocation().pathname)
+  const rottaIniziale = useRef(scomponi(useLocation().pathname).percorso)
   useEffect(() => {
     if (rottaIniziale.current === '/') return
     // Qui non c'è schermata di caricamento da guardare: l'age gate può comporsi
@@ -84,11 +85,16 @@ export default function App() {
   )
 }
 
-// Le rotte leggono quella MOSTRATA, non l'URL: cambiano a sipario chiuso.
+// Le rotte leggono quella MOSTRATA, non l'URL: cambiano a sipario chiuso. Il
+// prefisso della lingua è già tolto: ogni pagina ha una rotta sola.
+//
+// key: cambiando lingua la pagina va rimontata, non aggiornata. SplitText ha
+// riscritto i nodi di testo e React non può più toccarli.
 function Pagine() {
   const { location } = useRottaMostrata()
+  const { lingua, percorso } = useLingua()
   return (
-    <Routes location={location}>
+    <Routes key={lingua} location={{ ...location, pathname: percorso }}>
       <Route path="/" element={<Home />} />
       <Route path="/scopri-azienda" element={<ScopriAzienda />} />
       <Route path="/chi-siamo" element={<ChiSiamoPage />} />

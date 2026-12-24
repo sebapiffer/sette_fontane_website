@@ -8,7 +8,8 @@ import { riduciMovimento, quandoCaricato } from '../lib/ambiente.js'
 import { bloccaScroll, sbloccaScroll } from '../lib/bloccoScroll.js'
 import { etaConfermata, confermaEta } from '../lib/consensi.js'
 import useTrappolaFuoco from '../hooks/useTrappolaFuoco.js'
-import { site, verificaEta } from '../data/content.js'
+import SceltaLingua from './SceltaLingua.jsx'
+import { useContenuti } from '../lib/lingua.js'
 
 // Age gate: la soglia di casa. Copre il sito e la pagina non si muove finché
 // non si risponde — si vende vino, e la verifica va PRIMA del contenuto, non
@@ -26,6 +27,7 @@ import { site, verificaEta } from '../data/content.js'
 // click fuori, nessuna via di fuga con Tab. È l'unico modale del sito in cui
 // questo è voluto — chiuderlo senza rispondere significherebbe entrare.
 export default function VerificaEta() {
+  const { site, verificaEta } = useContenuti()
   const ref = useRef(null)
   const primo = useRef(null)
   // Lo stato iniziale si legge una volta sola: se la conferma c'è già, il
@@ -149,6 +151,11 @@ export default function VerificaEta() {
             'radial-gradient(circle at 50% 42%, rgba(164,138,123,0.10), transparent 62%)',
         }}
       />
+
+      {/* Chi non legge l'italiano si fermerebbe qui: la testata col suo
+          selettore è sotto l'overlay. Nel flusso e non in assoluto, o su una
+          finestra bassa finirebbe sopra il logo. */}
+      {caricato && <SceltaLingua className="relative -mr-2 -mt-3 shrink-0 self-end" />}
 
       {/* Finché il preloader sta caricando qui c'è solo il fondo: il contenuto
           non viene montato affatto, così le gocce di questa schermata cadono

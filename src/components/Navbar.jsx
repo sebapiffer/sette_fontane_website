@@ -6,7 +6,8 @@ import { useGSAP } from '@gsap/react'
 import DropsLogo from './DropsLogo.jsx'
 import Wordmark from './Wordmark.jsx'
 import TitoloCantina from './TitoloCantina.jsx'
-import { site, nav } from '../data/content.js'
+import SceltaLingua from './SceltaLingua.jsx'
+import { useContenuti, useLingua } from '../lib/lingua.js'
 import useAggancioCantina from '../hooks/useAggancioCantina.js'
 import useTrappolaFuoco from '../hooks/useTrappolaFuoco.js'
 import { riduciMovimento } from '../lib/ambiente.js'
@@ -18,6 +19,8 @@ import { bloccaScroll, sbloccaScroll } from '../lib/bloccoScroll.js'
 // stessa intestazione fissa e reattiva al tema su Home e su ogni pagina
 // dedicata, invece di un header statico separato per le sottopagine.
 export default function Navbar() {
+  const { site, nav, interfaccia } = useContenuti()
+  const { percorso, verso } = useLingua()
   const [theme, setTheme] = useState('dark') // tema della sezione sottostante
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
@@ -31,7 +34,7 @@ export default function Navbar() {
   const fascia = useRef(null)
   const inUscita = useRef(false)
   const { pathname } = useRottaMostrata().location
-  const inHome = pathname === '/'
+  const inHome = percorso === '/'
 
   // Nel capitolo dei vini il titolo "La nostra cantina" prende il posto del
   // logo. A menu aperto torna l'intestazione normale.
@@ -195,9 +198,12 @@ export default function Navbar() {
   // Esce verso l'alto, nel verso in cui arriva il titolo, e torna da lì.
   // `invisible` e non solo opacity: un logo che non si vede non deve ricevere
   // né click né Tab.
-  const classiLogo = `-my-1 flex items-center gap-3 py-1 transition-[opacity,visibility,transform] duration-500 ${
+  // Il selettore della lingua fa lo stesso: il titolo agganciato si misura sul
+  // burger e gli finirebbe sopra. A menu aperto tornano entrambi.
+  const cedeIlPosto = `transition-[opacity,visibility,transform] duration-500 ${
     logoVia ? 'invisible -translate-y-3 opacity-0' : ''
   }`
+  const classiLogo = `-my-1 flex items-center gap-3 py-1 ${cedeIlPosto}`
 
   return (
     <div ref={radice}>
@@ -236,7 +242,7 @@ export default function Navbar() {
               href="#top"
               onClick={tornaInCima}
               className={classiLogo}
-              aria-label="Sette Fontane — inizio pagina"
+              aria-label={interfaccia.logoInizio}
             >
               <DropsLogo className="h-9 w-auto text-tortora" />
               <span className="sr-only">{site.nameParts.join(' ')}</span>
@@ -244,15 +250,16 @@ export default function Navbar() {
             </a>
           ) : (
             <Link
-              to="/"
+              to={verso('/')}
               className={classiLogo}
-              aria-label="Sette Fontane — torna alla home"
+              aria-label={interfaccia.logoHome}
             >
               <DropsLogo className="h-9 w-auto text-tortora" />
               <span className="sr-only">{site.nameParts.join(' ')}</span>
               <Wordmark className="h-9 w-auto" />
             </Link>
           )}
+          <SceltaLingua className={`-my-1 ml-auto mr-4 sm:mr-6 ${cedeIlPosto}`} />
           {/* Le tre linee non vengono scambiate con un'icona diversa da aperto
               a chiuso: sono sempre le stesse e si trasformano in croce (la
               prima e la terza ruotano di ±45°, la mediana svanisce). Lo stato
@@ -263,7 +270,7 @@ export default function Navbar() {
             type="button"
             onClick={() => setOpen(!open)}
             aria-expanded={open}
-            aria-label={open ? 'Chiudi il menu' : 'Apri il menu'}
+            aria-label={open ? interfaccia.menuChiudi : interfaccia.menuApri}
             className="burger"
           >
             <span />
@@ -281,7 +288,7 @@ export default function Navbar() {
           className={`fixed inset-0 z-40 flex flex-col items-center overflow-y-auto overscroll-contain bg-antracite/95 backdrop-blur-lg ${
             open ? '' : 'pointer-events-none'
           }`}
-          aria-label="Navigazione principale"
+          aria-label={interfaccia.menu}
         >
           {/* my-auto e non justify-center: su uno schermo basso il centrato
               taglierebbe le prime voci senza modo di raggiungerle. */}
@@ -295,11 +302,11 @@ export default function Navbar() {
                 return (
                   <Link
                     key={link.to}
-                    to={link.to}
+                    to={verso(link.to)}
                     // Sulla pagina in cui si è già il router non farebbe nulla:
                     // si torna in cima.
-                    onClick={link.to === pathname ? tornaInCima : undefined}
-                    aria-current={link.to === pathname ? 'page' : undefined}
+                    onClick={link.to === percorso ? tornaInCima : undefined}
+                    aria-current={link.to === percorso ? 'page' : undefined}
                     className={classi}
                   >
                     {link.label}
@@ -321,7 +328,7 @@ export default function Navbar() {
               ) : (
                 <Link
                   key={link.href}
-                  to={`/${link.href}`}
+                  to={verso(`/${link.href}`)}
                   className={classi}
                 >
                   {link.label}

@@ -4,7 +4,7 @@ import { CONGEDO, POSA } from '../lib/moto.js'
 import { useGSAP } from '@gsap/react'
 import { riduciMovimento, quandoPronto } from '../lib/ambiente.js'
 import { CHIAVE_COOKIE, letto, segna } from '../lib/consensi.js'
-import { cookie } from '../data/content.js'
+import { useContenuti } from '../lib/lingua.js'
 
 // Informativa cookie: una presa d'atto, non una scelta. Il sito non installa
 // cookie di nessun tipo — niente analytics, niente pixel, niente embed di terzi
@@ -19,6 +19,7 @@ import { cookie } from '../data/content.js'
 const RITARDO_ENTRATA = 0.9
 
 export default function BannerCookie() {
+  const { cookie } = useContenuti()
   const ref = useRef(null)
   const [visibile, setVisibile] = useState(false)
 

@@ -3,11 +3,12 @@ import useReveal from '../hooks/useReveal.js'
 import DropsLogo from './DropsLogo.jsx'
 import Wordmark from './Wordmark.jsx'
 import SfondoSezione from './SfondoSezione.jsx'
-import { site, footer } from '../data/content.js'
+import { useContenuti } from '../lib/lingua.js'
 
 const ICONS = { instagram: Instagram }
 
 export default function Footer() {
+  const { site, footer } = useContenuti()
   const ref = useReveal()
 
   return (
@@ -75,7 +76,7 @@ export default function Footer() {
         </div>
 
         <div data-reveal>
-          <h2 className="eyebrow text-tortora">Seguici</h2>
+          <h2 className="eyebrow text-tortora">{footer.seguici}</h2>
           <ul className="mt-5 flex gap-4">
             {footer.social.map((s) => {
               const Icon = ICONS[s.icon]

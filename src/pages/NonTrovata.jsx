@@ -3,10 +3,12 @@ import Cta from '../components/Cta.jsx'
 import Footer from '../components/Footer.jsx'
 import SplitHeading from '../components/SplitHeading.jsx'
 import useReveal from '../hooks/useReveal.js'
-import { nonTrovata } from '../data/content.js'
+import { useContenuti, useLingua } from '../lib/lingua.js'
 
 // Qualunque indirizzo che non sia una pagina del sito.
 export default function NonTrovata() {
+  const { nonTrovata } = useContenuti()
+  const { verso } = useLingua()
   const ref = useReveal()
 
   return (
@@ -35,7 +37,7 @@ export default function NonTrovata() {
               {nonTrovata.testo}
             </p>
             <div data-reveal className="mt-10">
-              <Cta as={Link} to="/" className="btn-light">
+              <Cta as={Link} to={verso('/')} className="btn-light">
                 {nonTrovata.cta}
               </Cta>
             </div>

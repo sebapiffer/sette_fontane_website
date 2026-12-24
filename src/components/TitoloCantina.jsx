@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import DropsLogo from './DropsLogo.jsx'
 import SplitHeading from './SplitHeading.jsx'
-import { vini } from '../data/content.js'
+import { useContenuti } from '../lib/lingua.js'
 
 const GAP = 'gap-[clamp(0.75rem,2.5vw,2.25rem)]'
 
@@ -13,6 +13,7 @@ const GAP = 'gap-[clamp(0.75rem,2.5vw,2.25rem)]'
 // La copia agganciata non ha né reveal né .vini-filo: la testata viene PRIMA
 // delle sezioni nel DOM, e il Viticcio aggancia quei fili per indice.
 export default function TitoloCantina({ agganciato = false, className = '', ...props }) {
+  const { vini } = useContenuti()
   const filo = (origine) => (
     <span className={agganciato ? 'flex-1' : `vini-filo h-px flex-1 bg-tortora/60 ${origine}`} />
   )

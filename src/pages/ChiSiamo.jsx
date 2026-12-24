@@ -2,7 +2,7 @@ import Footer from '../components/Footer.jsx'
 import SfondoSezione from '../components/SfondoSezione.jsx'
 import SplitHeading from '../components/SplitHeading.jsx'
 import useReveal from '../hooks/useReveal.js'
-import { chiSiamoPage } from '../data/content.js'
+import { useContenuti } from '../lib/lingua.js'
 
 // Un useReveal per ritratto, non uno per l'intera sezione: l'hook aggancia lo
 // ScrollTrigger al contenitore che riceve il ref, quindi con un ref condiviso
@@ -68,6 +68,7 @@ function Ritratto({ persona, immagineASinistra }) {
 }
 
 export default function ChiSiamo() {
+  const { chiSiamoPage } = useContenuti()
   const headerRef = useReveal()
   const radiciRef = useReveal()
   const { radici } = chiSiamoPage

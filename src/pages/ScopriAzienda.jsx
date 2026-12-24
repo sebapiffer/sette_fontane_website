@@ -2,7 +2,7 @@ import Footer from '../components/Footer.jsx'
 import SfondoSezione from '../components/SfondoSezione.jsx'
 import SplitHeading from '../components/SplitHeading.jsx'
 import useReveal from '../hooks/useReveal.js'
-import { scopriAziendaPage } from '../data/content.js'
+import { useContenuti } from '../lib/lingua.js'
 
 // Fondi ammessi per un blocco: il colore della sezione e il velo intonato che
 // va sopra la fotografia (stessa tinta, così la foto resta profondità e non
@@ -76,6 +76,7 @@ function BloccoAlternato({ blocco, immagineASinistra }) {
 }
 
 export default function ScopriAzienda() {
+  const { scopriAziendaPage } = useContenuti()
   const introRef = useReveal()
 
   return (

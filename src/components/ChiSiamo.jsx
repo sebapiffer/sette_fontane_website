@@ -3,9 +3,11 @@ import useReveal from '../hooks/useReveal.js'
 import Cta from './Cta.jsx'
 import SfondoSezione from './SfondoSezione.jsx'
 import SplitHeading from './SplitHeading.jsx'
-import { chiSiamo } from '../data/content.js'
+import { useContenuti, useLingua } from '../lib/lingua.js'
 
 export default function ChiSiamo() {
+  const { chiSiamo } = useContenuti()
+  const { verso } = useLingua()
   const ref = useReveal()
 
   return (
@@ -74,7 +76,7 @@ export default function ChiSiamo() {
 
         {/* z-10: il viticcio decorativo passa dietro il pulsante */}
         <div data-reveal className="relative z-10 mt-14">
-          <Cta as={Link} to="/chi-siamo" className="btn-light">
+          <Cta as={Link} to={verso('/chi-siamo')} className="btn-light">
             {chiSiamo.cta}
           </Cta>
         </div>

@@ -64,7 +64,14 @@ export default function useAggancioCantina({ testata, fascia, burger, pathname }
       const { top, bottom } = sezione.getBoundingClientRect()
       // offsetLeft/offsetWidth ignorano i transform: la misura non risente
       // della scala che si sta applicando.
-      const mezzoTitolo = riga.offsetWidth / 2 - riga.querySelector('p').offsetLeft
+      // La metà più larga dipende dalla lingua: "La nostra" a sinistra,
+      // "cellar" a destra.
+      const [sinistra, destra] = riga.querySelectorAll('p')
+      const mezzaRiga = riga.offsetWidth / 2
+      const mezzoTitolo = Math.max(
+        mezzaRiga - sinistra.offsetLeft,
+        destra.offsetLeft + destra.offsetWidth - mezzaRiga
+      )
       const spazio =
         burger.current.getBoundingClientRect().left - riga.offsetWidth / 2 - ARIA_BURGER
       quote = {
