@@ -1,10 +1,11 @@
 // Disegna i fiumi della mappa (MappaTerritorio) su un canvas grande quanto il
-// riquadro: il letto scuro e, sopra, i riflessi che scendono a valle. In SVG gli
+// riquadro: il letto tortora e, sopra, i riflessi che scendono a valle. In SVG gli
 // stessi riflessi erano tratteggi animati, e il browser ridipingeva l'intero
 // foglio a ogni frame (~570 ms di raster al secondo, misurati).
 
-// moro e creta della palette: il canvas non legge le classi Tailwind.
-const LETTO = [99, 78, 66]
+// tortora e creta della palette: il canvas non legge le classi Tailwind. Tortora e
+// non moro: i fiumi accompagnano, a risaltare sono le montagne e il maso.
+const LETTO = [164, 138, 123]
 const LUCE = [245, 241, 236]
 const LIVELLI = 20
 const MASSIMO = 0.72

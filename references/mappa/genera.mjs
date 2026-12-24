@@ -106,8 +106,10 @@ const esito = await page.evaluate(
       for (let x = 0; x < W; x++) {
         const X = ox + x * passo, Y = oy + y * passo
         const l = 0.5 * luce(fine, X, Y, 1.1) + 0.5 * luce(ampia, X, Y, 1.5)
-        // Piano = 0.707 → 0.79; contrasto contenuto, sopra ci vanno i nomi.
-        const c3 = tinta(0.79 + (l - Math.SQRT1_2) * 0.62)
+        // Piano = 0.707 → 0.79. Contrasto alto: le montagne sono le protagoniste,
+        // i fiumi stanno un passo indietro (lib/corrente.js). Oltre 0.9 circa le
+        // ombre toccano il fondo della scala e diventano macchie piatte.
+        const c3 = tinta(0.79 + (l - Math.SQRT1_2) * 0.86)
         const i = (y * W + x) * 4
         out.data[i] = c3[0]; out.data[i + 1] = c3[1]; out.data[i + 2] = c3[2]; out.data[i + 3] = 255
       }

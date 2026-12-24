@@ -26,7 +26,7 @@ const PASSO_TASTI = 6
 const slancio = (v) => gsap.utils.clamp(-10, 10, v * 0.2)
 const FRECCE = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
-const SPESSORE = { adige: 2.2, avisio: 1.4, noce: 1.4 }
+const SPESSORE = { adige: 1.7, avisio: 1.1, noce: 1.1 }
 
 // Gli affluenti per primi: l'Adige passa sopra le confluenze.
 const CORSI = ['noce', 'avisio', 'adige'].map((nome) => ({
@@ -64,6 +64,8 @@ export default function MappaTerritorio({ mappa }) {
   const acqua = useRef({ noce: 1, avisio: 1, adige: 1, forza: 1, t: 0 })
   const [toccata, setToccata] = useState(false)
   const { nomi } = mappa
+  // Su due righe: "Maso" e, intero, il nome.
+  const [maso, ...setteFontane] = nomi.maso.split(' ')
 
   const limita = ({ x, y }) => {
     const f = misure.current
@@ -126,7 +128,7 @@ export default function MappaTerritorio({ mappa }) {
 
       // L'entrata, a tempo e una volta sola: il foglio scivola al suo posto,
       // Noce e Avisio scendono dalle loro valli e confluiscono nell'Adige che
-      // passa, poi l'acqua comincia a brillare e le gocce cadono sul maso. Con
+      // passa, poi l'acqua comincia a brillare; sul maso si apre la targhetta e ci cadono le gocce. Con
       // movimento ridotto resta lo stato finale, fermo. Mai clearProps sulle
       // gocce (vedi ComingSoon).
       const mm = gsap.matchMedia()
@@ -144,8 +146,9 @@ export default function MappaTerritorio({ mappa }) {
           .from(acqua.current, { adige: 0, duration: 3.4, ease: PASSAGGIO }, 0)
           .from(acqua.current, { noce: 0, avisio: 0, duration: 2, ease: PASSAGGIO }, 0)
           .from(acqua.current, { forza: 0, duration: 1.6, ease: PASSAGGIO }, 1.8)
-          .from('.drop', CADUTA_GOCCE, 1.3)
-          .from('.mappa-punto', { scale: 0, duration: 0.6, ease: POSA }, 2.1)
+          .from('.mappa-punto', { scale: 0, duration: 0.6, ease: POSA }, 0.9)
+          .from('.mappa-targa', { opacity: 0, scale: 0.9, duration: 0.7, ease: POSA }, 1.2)
+          .from('.drop', CADUTA_GOCCE, 1.5)
           .from('.mappa-nome', { opacity: 0, duration: 0.8, stagger: 0.07, ease: POSA }, 2)
           .from('.mappa-invito', { opacity: 0, duration: 0.8, ease: POSA }, 3.2)
         disegna()
@@ -251,12 +254,12 @@ export default function MappaTerritorio({ mappa }) {
         <div aria-hidden="true" className="absolute inset-0 [text-shadow:0_0_3px_#F5F1EC,0_0_6px_#F5F1EC]">
           <canvas ref={tela} className="absolute left-0 top-0 max-w-none" />
 
-          <span className={`mappa-nome absolute ${NOME}`} style={posto([49.5, 70])}>{nomi.adige}</span>
+          <span className={`mappa-nome absolute ${NOME}`} style={posto([47.5, 71])}>{nomi.adige}</span>
           <span className={`mappa-nome absolute ${NOME}`} style={posto([66, 59.5])}>{nomi.avisio}</span>
           <span className={`mappa-nome absolute ${NOME}`} style={posto([42.5, 22])}>{nomi.noce}</span>
 
-          {/* Sotto lg le gocce del segnaposto coprono il punto di San Michele. */}
-          <Luogo dove={luoghi.sanMichele} nome={nomi.sanMichele} lato="left-2 bottom-1" className="hidden lg:block" />
+          {/* Sotto xl la targhetta del maso coprirebbe il nome di San Michele. */}
+          <Luogo dove={luoghi.sanMichele} nome={nomi.sanMichele} lato="left-2 bottom-2" className="hidden xl:block" />
           <Luogo dove={luoghi.giovo} nome={nomi.giovo} lato="bottom-2 -translate-x-1/2" />
           <Luogo dove={luoghi.cembra} nome={nomi.cembra} lato="right-2.5 -top-[0.4rem]" />
           <Luogo dove={luoghi.lavis} nome={nomi.lavis} lato="right-2.5 -top-[0.4rem]" />
@@ -266,10 +269,22 @@ export default function MappaTerritorio({ mappa }) {
           <Luogo dove={luoghi.brenta} nome={nomi.brenta} lato="left-3 -top-[0.35rem]" cima />
 
           <span className="absolute" style={posto(luoghi.maso)}>
-            <span className="mappa-punto absolute -left-1 -top-1 h-2 w-2 rounded-full bg-antracite" />
-            <DropsLogo className="absolute bottom-2 left-0 h-9 w-auto max-w-none -translate-x-1/2 text-antracite xl:h-12" />
-            <span className="mappa-nome absolute bottom-3 left-[1.1rem] whitespace-nowrap font-display text-[0.72rem] font-bold leading-none text-antracite sm:text-[0.8rem] lg:text-base xl:bottom-4 xl:left-7">
-              {nomi.maso}
+            {/* Il maso: anello sul punto esatto e targhetta piena, l'unico nero della
+                mappa. Sta in alto a destra, dove non copre né l'Adige né Cembra. */}
+            <span className="mappa-targa absolute bottom-0 left-0 origin-bottom-left">
+              <svg className="absolute bottom-0 left-0 h-4 w-5 overflow-visible stroke-antracite" viewBox="0 0 20 16">
+                <path d="M0 16 20 0" strokeWidth="1.5" />
+              </svg>
+              <span className="absolute bottom-[10px] left-[14px] flex items-center gap-1.5 bg-antracite px-2 py-1.5 text-creta [text-shadow:none] lg:gap-3 lg:px-3.5">
+                <DropsLogo className="h-7 w-auto max-w-none lg:h-9" />
+                <span className="whitespace-nowrap font-display text-[0.8rem] font-bold leading-[1.15] lg:text-base lg:leading-[1.15]">
+                  {maso} <br />
+                  {setteFontane.join(' ')}
+                </span>
+              </span>
+            </span>
+            <span className="mappa-punto absolute -left-[9px] -top-[9px] h-[18px] w-[18px] rounded-full border-[1.5px] border-antracite bg-creta">
+              <span className="absolute inset-[3.5px] rounded-full bg-antracite" />
             </span>
           </span>
         </div>
